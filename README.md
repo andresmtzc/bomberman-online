@@ -18,3 +18,48 @@ If this gets any sort of traction I might continue developing on free time.\
 ...otherwise enjoyed pushing AI today.
 
 [![Bomberman Online gameplay](https://bm.upsidesmile.com/normal-zone.gif)](https://bm.upsidesmile.com/)
+
+## Bombers
+
+![All eight bomber colors doing their victory dance](docs/media/bombers.gif)
+
+White, black, green, blue, yellow, red, purple, and orange. Colors shuffle between rounds. With four or six players, you play in pairs and teammates share a color. Friendly fire is on, and the last team standing wins.
+
+## Power-ups
+
+| Pickup | What it does |
+| --- | --- |
+| Bomb Up | Carry one more bomb at a time. |
+| Fire Up | Extend your blast by one tile. |
+| Skates | Move faster. |
+| Bomb Kick | Walk into a bomb to roll it down the lane. |
+| Punch | Press **Z** facing an adjacent bomb to send it three tiles from where it started. |
+| Power Glove | Press **Space** while standing on a bomb you just planted to throw it six tiles. |
+
+### Throw and punch
+
+| Glove throw | Punch |
+| --- | --- |
+| ![The white bomber throws a bomb over the arena](docs/media/throw.gif) | ![The yellow bomber punches a bomb toward another bomber](docs/media/punch.gif) |
+
+A blocked landing can send the bomb farther. If it comes down on a bomber's head, they're briefly dizzy and keep their hearts.
+
+### Knockouts and loot
+
+![Blast and falling-block knockouts send six pickups flying](docs/media/knockout.gif)
+
+A knockout can scatter up to six of the upgrades the bomber picked up. Stay to watch the rest of the match.
+
+## Breakable and permanent blocks
+
+**Breakable blocks** burn away and sometimes reveal a power-up. Look for bushes, slabs, rubble, or chests depending on the stage.
+
+**Permanent blocks** stop blasts and stay in place. After two minutes, **HURRY UP!** starts a clockwise spiral of falling permanent blocks at the bottom-left. The shadows show where they'll land. A direct hit knocks you out.
+
+![Ten falling blocks close off the left side of the arena](docs/media/hurry-up.gif)
+
+## Stages
+
+![The same layout across six stages, with each stage's breakable block burning away](docs/media/stages.gif)
+
+**Normal Zone**, **Columns**, **Brick Vault**, **Tidal Keep**, **Sand Ruins**, and **Cavern**. Each has its own floor, border, and block art. The layout and power-up rules work the same across stages.
