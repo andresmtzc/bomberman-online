@@ -58,7 +58,7 @@ A knockout can scatter up to six of the upgrades the bomber picked up. Stay to w
 
 **Breakable blocks** burn away and sometimes reveal a power-up. Look for bushes, slabs, rubble, or chests depending on the stage.
 
-**Permanent blocks** stop blasts and stay in place. After two minutes, **HURRY UP!** starts a clockwise spiral of falling permanent blocks at the bottom-left. The shadows show where they'll land. A direct hit knocks you out.
+**Permanent blocks** stop blasts and stay in place.
 
 | Stage | Breakable | Indestructible |
 | --- | :---: | :---: |
@@ -68,6 +68,16 @@ A knockout can scatter up to six of the upgrades the bomber picked up. Stay to w
 | Tidal Keep | ![](docs/media/stage-blocks/tidal-breakable.png)<br>Gold token | ![](docs/media/stage-blocks/tidal-permanent.png)<br>Dark stone |
 | Sand Ruins | ![](docs/media/stage-blocks/sand-breakable.png)<br>Wooden chest | ![](docs/media/stage-blocks/sand-permanent.png)<br>Slate rock |
 | Cavern | ![](docs/media/stage-blocks/cave-breakable.png)<br>Blue rubble | ![](docs/media/stage-blocks/cave-permanent.png)<br>Gold chest |
+
+### Hurry Up
+
+In multiplayer and solo practice, permanent blocks fall to shrink the arena as the round runs long. Each stage drops its own indestructible block.
+
+- **2:00 into play** — The round clock switches to **HURRY UP!** and the warning sound plays.
+- **2:02 into play** — The first block lands at the bottom-left. The drops climb the left edge and spiral clockwise toward the center, skipping existing permanent blocks.
+- **Every 450 ms after the first impact** — Another block lands. A pixel shadow marks each tile **850 ms before impact**, and the block starts falling **610 ms before impact**.
+
+Any bomber whose center is on the tile at impact is knocked out immediately, even at full health or during hit protection. The block crushes breakables, pickups, and ground bombs on that tile and stays there for the rest of the round.
 
 ![Ten falling blocks close off the left side of the arena](docs/media/hurry-up.gif)
 
