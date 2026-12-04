@@ -1,6 +1,6 @@
 # Bomberman Online
 
-ecently my 3yr old daughter discovered my iPod touch.\
+Recently my 3yr old daughter discovered my iPod touch.\
 It had Bomberman Touch 2 installed. She fell in love with Bomberman.\
 I used to play Bomberman Online japanese version and then korean Mgame.\
 Loved bomberman (:\
