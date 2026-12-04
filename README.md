@@ -86,3 +86,46 @@ Any bomber whose center is on the tile at impact is knocked out immediately, eve
 ![The same layout across six stages, with each stage's breakable block burning away](docs/media/stages.gif)
 
 **Normal Zone**, **Columns**, **Brick Vault**, **Tidal Keep**, **Sand Ruins**, and **Cavern**. Each has its own floor, border, and block art. The layout and power-up rules work the same across stages.
+
+## Gameplay math
+
+These are the current values in the [game simulation](game/simulation.js). One tile is **20 game pixels**.
+
+### Movement and upgrades
+
+| Stat | Starts at | Per pickup | Maximum |
+| --- | ---: | --- | ---: |
+| Bomb capacity | 2 | +1 active bomb | 8 |
+| Flame range | 2 | +1 tile in each cardinal direction | 8 |
+| Speed level | 1 | +11 game pixels per second | 8 |
+| Kick, punch, and glove | Locked | Unlocks the ability | 1 unlock each |
+
+Walking speed is `74 + 11 × (speed level − 1)` pixels per second. Divide by 20 for tiles per second, or use `20 ÷ speed` for seconds per tile on a clear lane.
+
+| Speed level | Pixels per second | Tiles per second | Time per tile |
+| ---: | ---: | ---: | ---: |
+| 1 | 74 | 3.70 | 270 ms |
+| 2 | 85 | 4.25 | 235 ms |
+| 3 | 96 | 4.80 | 208 ms |
+| 4 | 107 | 5.35 | 187 ms |
+| 5 | 118 | 5.90 | 169 ms |
+| 6 | 129 | 6.45 | 155 ms |
+| 7 | 140 | 7.00 | 143 ms |
+| 8 | 151 | 7.55 | 132 ms |
+
+### Bomb fuses
+
+- **Plant.** The starting fuse is **2,500 ms**. The bomb stores your flame range at the moment you plant it.
+- **Throw.** The first arc travels **6 tiles in 360 ms**. Each hop takes **120 ms**. Bouncing off a rock, bush, or burning bush adds **120 ms** to the fuse, so a terrain hop leaves the remaining fuse effectively unchanged. Other blocked hops use up **120 ms** each.
+- **Punch.** The first arc travels **3 tiles from the bomb in 360 ms**. Punch hops also take **120 ms** each and use up fuse time.
+- **Kick.** The bomb rolls at **142 pixels per second** or **7.10 tiles per second**, about **141 ms per tile**. It can finish its current tile when the fuse expires. When it stops near expiry, its deadline becomes the later of its existing deadline and **200 ms after stopping**.
+- **Bonus and chains.** The first kick or punch on a bomb adds **150 ms** once. A bomb whose fuse expires in the air can explode as soon as it lands. Active flames trigger ground bombs immediately, including a bomb that just landed or stopped rolling.
+
+For a throw without a chain reaction, `fuse at landing = max(0, fuse at release − 360 ms − 120 ms × other blocked hops)`. For example, ten terrain hops take **1,560 ms** including the first arc and add **1,200 ms** to the fuse. A fresh **2,500 ms** fuse has about **2,140 ms** left at landing, while a throw with **300 ms** left can explode on contact with the ground. The 60 Hz game tick can shift these timings by about **17 ms**. On an empty board, a blast covers up to `1 + 4 × range` tiles, including the bomb's tile.
+
+### Damage and knockouts
+
+- A bomber starts with **3 hearts**. Flames can deal damage for **360 ms** and remain visible for **570 ms**. A hit costs **1 heart** and, if you survive, stuns you for **1,150 ms**. You then get **830 ms** of mobile hit protection, for **1,980 ms** of total protection from the hit.
+- A thrown or punched bomb landing on your head stuns you for **250 ms** and costs **0 hearts**. A falling [Hurry Up block](#hurry-up) knocks you out on impact.
+- A breakable block clears after **400 ms**. If it held a pickup, the pickup appears **570 ms** after the blast. An exposed pickup burns and stops that blast from reaching tiles behind it.
+- A knockout drops the smallest of **6**, the number of earned upgrades, and the number of eligible landing tiles. Drops prefer clear tiles **2–3 steps away**, then adjacent clear tiles. The first drop launches **150 ms** after the knockout, each successive drop starts **24 ms** later, and each takes **550 ms** to land.
