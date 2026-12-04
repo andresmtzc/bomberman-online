@@ -622,27 +622,36 @@ test('a thrown bomb crushes its landing pickup and leaves pickups it flies over'
   assert.equal(game.itemBurns.length, 0);
 });
 
-test('each actual terrain bounce gives a throw 120 ms more fuse, through final detonation', () => {
+test('a late throw refunds 50 ms per terrain bounce up to the initial arc', () => {
   const game = freshBattle();
   Object.assign(game.players[0], { glove: 1, dir: 'right' });
-  // A bush, a rock, a burning bush, then an open tile.
-  game.map[1].splice(8, 4, 2, 1, 3, 0);
+  game.map[1].fill(1, 8, 18);
+  game.map[1].splice(8, 3, 2, 1, 3); // A bush, a rock, then a burning bush.
+  game.map[1][18] = 0;
   Sim.act(game, 1, 'bomb');
   const bomb = game.bombs[0], fuse = bomb.end;
+  frames(game, 132);
+  const remainingAtRelease = fuse - game.time;
+  assert.ok(Math.abs(remainingAtRelease - .3) < 1e-9);
   Sim.act(game, 1, 'bomb');
   frames(game, 21);
   assert.equal(bomb.end, fuse);
-  for (const [ticks, hops] of [[1, 1], [7, 2], [7, 3]]) {
-    frames(game, ticks);
-    assert.equal(bomb.air.laps, hops);
-    assert.ok(Math.abs(bomb.end - (fuse + hops * .12)) < 1e-9);
+
+  let hops = 0;
+  for (let i = 0; i < 100 && bomb.air; i++) {
+    frames(game, 1);
+    if (!bomb.air || bomb.air.laps === hops) continue;
+    assert.equal(bomb.air.laps, ++hops);
+    const expected = fuse + hops * .12 + Math.min(.36, hops * .05);
+    assert.ok(Math.abs(bomb.end - expected) < 1e-9);
   }
-  const finalFuse = bomb.end;
-  frames(game, 8);
-  assert.equal(bomb.air, null);
-  assert.equal(bomb.c, 11);
-  assert.equal(bomb.end, finalFuse);
-  while (game.time + step < finalFuse) frames(game, 1);
+  assert.equal(hops, 10);
+  assert.deepEqual([bomb.air, bomb.c, bomb.r], [null, 18, 1]);
+  assert.ok(game.bombs.includes(bomb));
+  const remainingAtLanding = bomb.end - game.time;
+  assert.ok(remainingAtLanding <= remainingAtRelease + 1e-9);
+  assert.ok(remainingAtLanding >= remainingAtRelease - step);
+  while (game.time + step < bomb.end - 1e-8) frames(game, 1);
   assert.ok(game.bombs.includes(bomb));
   frames(game, 1);
   assert.equal(game.bombs.length, 0);
@@ -673,7 +682,8 @@ test('a throw wraps along its launch lane until an in-lane tile opens, in all fo
     game.map[neighborR][neighborC] = 0;
     Object.assign(bystander, { x: (neighborC + .5) * 20, y: (neighborR + .5) * 20 });
     const circuits = 3;
-    let hops = 0, expectedFuse = thrown.end;
+    const initialFuse = thrown.end;
+    let hops = 0, terrainHops = 0, expectedFuse = initialFuse;
     for (let i = 0; i < 720 && thrown.air; i++) {
       if (hops === circuits * length && game.map[goalR][goalC] !== 0) {
         game.map[goalR][goalC] = 0;
@@ -686,7 +696,8 @@ test('a throw wraps along its launch lane until an in-lane tile opens, in all fo
       if (air.laps === hops) continue;
       const [c, r] = lane(6 + hops);
       assert.deepEqual([air.c, air.r, air.toC, air.toR], [c, r, c + dx, r + dy], dir);
-      if (game.map[r][c] !== 0) expectedFuse += .12;
+      if (game.map[r][c] !== 0) terrainHops++;
+      expectedFuse = initialFuse + terrainHops * .12 + Math.min(.36, terrainHops * .05);
       assert.ok(Math.abs(thrown.end - expectedFuse) < 1e-9, 'only terrain hops add fuse');
       assert.equal(air.laps, ++hops);
     }

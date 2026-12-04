@@ -116,12 +116,12 @@ Walking speed is `74 + 11 × (speed level − 1)` pixels per second. Divide by 2
 ### Bomb fuses
 
 - **Plant.** The starting fuse is **2,500 ms**. The bomb stores your flame range at the moment you plant it.
-- **Throw.** The first arc travels **6 tiles in 360 ms**. Each hop takes **120 ms**. Bouncing off a rock, bush, or burning bush adds **120 ms** to the fuse, so a terrain hop leaves the remaining fuse effectively unchanged. Other blocked hops use up **120 ms** each.
+- **Throw.** The first arc travels **6 tiles in 360 ms**. Each hop takes **120 ms**. Bouncing off a rock, bush, or burning bush adds **120 ms** to cover the hop plus a **50 ms** refund toward the initial arc. The extra refund caps at **360 ms** per throw, so the seventh terrain bounce brings the refund to **350 ms**, the eighth adds **10 ms**, and later terrain hops just cover their travel time. Other blocked hops use up **120 ms** each.
 - **Punch.** The first arc travels **3 tiles from the bomb in 360 ms**. Punch hops also take **120 ms** each and use up fuse time.
 - **Kick.** The bomb rolls at **142 pixels per second** or **7.10 tiles per second**, about **141 ms per tile**. It can finish its current tile when the fuse expires. When it stops near expiry, its deadline becomes the later of its existing deadline and **200 ms after stopping**.
 - **Bonus and chains.** The first kick or punch on a bomb adds **150 ms** once. A bomb whose fuse expires in the air can explode as soon as it lands. Active flames trigger ground bombs immediately, including a bomb that just landed or stopped rolling.
 
-For a throw without a chain reaction, `fuse at landing = max(0, fuse at release − 360 ms − 120 ms × other blocked hops)`. For example, ten terrain hops take **1,560 ms** including the first arc and add **1,200 ms** to the fuse. A fresh **2,500 ms** fuse has about **2,140 ms** left at landing, while a throw with **300 ms** left can explode on contact with the ground. The 60 Hz game tick can shift these timings by about **17 ms**. On an empty board, a blast covers up to `1 + 4 × range` tiles, including the bomb's tile.
+For a throw without a chain reaction, `fuse at landing = max(0, fuse at release − 360 ms + min(360 ms, 50 ms × terrain bounces) − 120 ms × other blocked hops)`. Ten terrain hops take **1,560 ms** including the first arc and add **1,560 ms** to the fuse. With **300 ms** left at release, the bomb lands with about **300 ms** left. The 60 Hz game tick can shift these timings by about **17 ms**. On an empty board, a blast covers up to `1 + 4 × range` tiles, including the bomb's tile.
 
 ### Damage and knockouts
 

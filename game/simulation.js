@@ -8,6 +8,7 @@
 
   const T = 20, FUSE = 2.5, FLAME = .57, ACTIVE = .36;
   const BLAST_STUN = 1.15, HEAD_STUN = .25, HOP_TIME = .12;
+  const AIR_ARC_TIME = .36, THROW_HOP_REFUND = .05;
   const SPEED = 74, BODY = 5, CORNER = 11, SLIDE = 142;
   const MOVE_FUSE_GRACE = .15, KICK_STOP_SECONDS = .2;
   const SLIDE_RATE = SLIDE / T;
@@ -399,7 +400,7 @@
     b.liftable = false;
     b.c = c;
     b.r = r;
-    b.air = { c, r, toC: c + dx * distance, toR: r + dy * distance, dx, dy, age: 0, duration: .36, height: 19, laps: 0, kind };
+    b.air = { c, r, toC: c + dx * distance, toR: r + dy * distance, dx, dy, age: 0, duration: AIR_ARC_TIME, height: 19, laps: 0, kind };
     p.action = { kind, dir: p.dir, born: game.time };
     p.notice = { text: kind === 'punch' ? 'Bomb punched' : 'Bomb thrown', until: game.time + .64 };
     cue(game, 'kick', p.id);
@@ -558,10 +559,13 @@
           const nearest = nearestLanding(game, b, c, r);
           if (nearest) { land(game, b, ...nearest); break; }
         }
-        // A throw keeps its fuse time while hopping off a rock or bush.
-        // The initial arc and hops blocked only by another bomb use the fuse normally.
         const terrain = game.map[r][c];
-        if (a.kind === 'throw' && (terrain === 1 || terrain === 2 || terrain === BUSH_BURNING)) b.end += HOP_TIME;
+        if (a.kind === 'throw' && (terrain === 1 || terrain === 2 || terrain === BUSH_BURNING)) {
+          // Cover the hop and refund part of the initial arc, up to one arc per throw.
+          const refunded = a.fuseRefund ?? 0;
+          a.fuseRefund = Math.min(AIR_ARC_TIME, refunded + THROW_HOP_REFUND);
+          b.end += HOP_TIME + (a.fuseRefund - refunded);
+        }
         b.air = nextHop(a, c, r);
       }
     }
