@@ -1,0 +1,37 @@
+{
+  "forest": {
+    "name": "Normal Zone",
+    "permanent": [0, 0],
+    "breakable": [0, 20]
+  },
+  "columns": {
+    "name": "Columns",
+    "backgroundY": 0,
+    "permanent": [20, 0],
+    "breakable": [0, 60]
+  },
+  "vault": {
+    "name": "Brick Vault",
+    "backgroundY": 270,
+    "permanent": [40, 0],
+    "breakable": [0, 80]
+  },
+  "tidal": {
+    "name": "Tidal Keep",
+    "backgroundY": 540,
+    "permanent": [80, 0],
+    "breakable": [0, 20, "stageTiles"]
+  },
+  "sand": {
+    "name": "Sand Ruins",
+    "backgroundY": 810,
+    "permanent": [0, 0, "stageTiles"],
+    "breakable": [0, 160]
+  },
+  "cave": {
+    "name": "Cavern",
+    "backgroundY": 1080,
+    "permanent": [20, 140],
+    "breakable": [0, 100]
+  }
+}

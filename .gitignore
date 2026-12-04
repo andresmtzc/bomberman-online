@@ -1,0 +1,6 @@
+node_modules/
+.normal-zone-scores.json*
+.env
+.env.*
+.DS_Store
+*.log

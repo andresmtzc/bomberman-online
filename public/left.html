@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111713">
+  <title>Left game · Normal Zone</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main>
+    <div class="tag">Normal Zone</div>
+    <h1 id="exit-title">You left the game</h1>
+    <p>You can close this tab or rejoin.</p>
+    <a id="rejoin" class="primary rejoin" href="/">Rejoin game</a>
+  </main>
+  <script>
+    const link = new URL('/', location.href);
+    const query = new URLSearchParams(location.search);
+    const game = query.get('g');
+    if (query.get('reset') === '1') document.getElementById('exit-title').textContent = 'The game was reset';
+    if (/^[a-f0-9]{32}$/.test(game)) link.searchParams.set('g', game);
+    document.getElementById('rejoin').href = link.href;
+  </script>
+</body>
+</html>

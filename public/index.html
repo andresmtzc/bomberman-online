@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111713">
+  <title>Normal Zone</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/game/simulation.js"></script>
+  <script defer src="/palette.js"></script>
+  <script defer src="/wire.js"></script>
+  <script defer src="/network.js"></script>
+  <link rel="stylesheet" href="/corners.css">
+  <script defer src="/audio.js"></script>
+  <script defer src="/controls.js"></script>
+  <script defer src="/corners.js"></script>
+  <script defer src="/renderer.js"></script>
+  <script defer src="/game.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <div><div class="tag">Online multiplayer</div><h1 id="stage-name">Normal Zone</h1></div>
+      <div class="header-buttons">
+        <button class="audio-toggle" id="sound" type="button" title="Sound effects" aria-label="Sound effects" aria-pressed="true"><span class="audio-icon speaker" aria-hidden="true"></span></button>
+        <button class="audio-toggle" id="music" type="button" title="Music" aria-label="Music" aria-pressed="true"><span class="audio-icon note" aria-hidden="true"></span></button>
+        <button id="leave" type="button" disabled>Leave game</button>
+        <button class="primary" id="invite" type="button" disabled>Copy invite link</button>
+      </div>
+    </header>
+    <div id="invite-fallback" hidden>
+      <label for="invite-url">Share this link</label><input id="invite-url" type="text" readonly>
+    </div>
+    <div class="arena-heading">
+      <div class="arena-title"><strong id="mode">Connecting…</strong><button id="again" type="button" hidden>Play again</button><a id="new-game" href="/?new=1" hidden>Start a new game</a></div>
+      <label class="name-control">Name <input id="player-name" aria-label="Player name" placeholder="Your name" maxlength="16" autocomplete="nickname" enterkeyhint="done"></label>
+      <span id="connection"></span>
+    </div>
+    <div class="board">
+      <canvas id="arena" tabindex="-1" width="420" height="270" aria-label="Bomberman arena"></canvas>
+      <div class="corner-row" id="corners-north" role="group" aria-label="North player panels"></div>
+      <div class="corner-row" id="corners-middle" role="group" aria-label="Middle player panels"></div>
+      <div class="corner-row" id="corners-south" role="group" aria-label="South player panels"></div>
+      <canvas id="hud-foreground" width="420" height="270" aria-hidden="true"></canvas>
+      <strong id="your-bomber" aria-hidden="true" hidden>YOU</strong>
+      <div id="round-clock" role="timer" aria-label="Time until falling blocks" hidden></div>
+      <div id="countdown" class="countdown" role="timer" hidden><span id="banner-label">Round starts in</span><b id="seconds"></b></div>
+      <strong id="end-title" aria-hidden="true" hidden></strong>
+    </div>
+    <div class="controls" role="group" aria-label="Touch controls">
+      <div class="dpad" role="group" aria-label="Directional pad">
+        <button type="button" data-dir="up" aria-label="Move up">▲</button><button type="button" data-dir="left" aria-label="Move left">◀</button>
+        <span class="dpad-center" aria-hidden="true"></span>
+        <button type="button" data-dir="right" aria-label="Move right">▶</button><button type="button" data-dir="down" aria-label="Move down">▼</button>
+      </div>
+      <div class="action-pad"><button id="punch-action" type="button">Punch</button><button id="drop" type="button">Plant</button></div>
+    </div>
+    <footer>
+      <span class="keys"><kbd>WASD</kbd> or <kbd>↑↓←→</kbd> move &nbsp; <kbd>Space</kbd> plant / throw &nbsp; <kbd>Z</kbd> punch</span>
+      <div class="options"><button id="reset" type="button" hidden>Reset practice</button></div>
+    </footer>
+    <p class="sr" id="announce" role="status" aria-live="polite"></p>
+  </main>
+</body>
+</html>
