@@ -56,6 +56,15 @@ A knockout can scatter up to six of the upgrades the bomber picked up. Stay to w
 
 **Permanent blocks** stop blasts and stay in place. After two minutes, **HURRY UP!** starts a clockwise spiral of falling permanent blocks at the bottom-left. The shadows show where they'll land. A direct hit knocks you out.
 
+| Stage | Breakable | Indestructible |
+| --- | :---: | :---: |
+| Normal Zone | ![](docs/media/stage-blocks/forest-breakable.png)<br>Bush | ![](docs/media/stage-blocks/forest-permanent.png)<br>Blue rock |
+| Columns | ![](docs/media/stage-blocks/columns-breakable.png)<br>Cracked green slab | ![](docs/media/stage-blocks/columns-permanent.png)<br>Carved gold block |
+| Brick Vault | ![](docs/media/stage-blocks/vault-breakable.png)<br>Cracked gold slab | ![](docs/media/stage-blocks/vault-permanent.png)<br>Cross-marked stone |
+| Tidal Keep | ![](docs/media/stage-blocks/tidal-breakable.png)<br>Gold token | ![](docs/media/stage-blocks/tidal-permanent.png)<br>Dark stone |
+| Sand Ruins | ![](docs/media/stage-blocks/sand-breakable.png)<br>Wooden chest | ![](docs/media/stage-blocks/sand-permanent.png)<br>Slate rock |
+| Cavern | ![](docs/media/stage-blocks/cave-breakable.png)<br>Blue rubble | ![](docs/media/stage-blocks/cave-permanent.png)<br>Gold chest |
+
 ![Ten falling blocks close off the left side of the arena](docs/media/hurry-up.gif)
 
 ## Stages
