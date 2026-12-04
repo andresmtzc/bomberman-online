@@ -25,16 +25,20 @@ If this gets any sort of traction I might continue developing on free time.\
 
 White, black, green, blue, yellow, red, purple, and orange. Colors shuffle between rounds. With four or six players, you play in pairs and teammates share a color. Friendly fire is on, and the last team standing wins.
 
+### Sprite animations
+
+![White bomber walking left, right, up, and down, throwing a bomb, and punching a bomb](docs/media/bomber-sprite-animations.gif)
+
 ## Power-ups
 
 | Icon | Pickup | What it does |
 | :---: | --- | --- |
-| ![](docs/media/power-ups/bomb-up.png) | Bomb Up | Carry one more bomb at a time. |
-| ![](docs/media/power-ups/fire-up.png) | Fire Up | Extend your blast by one tile. |
-| ![](docs/media/power-ups/skates.png) | Skates | Move faster. |
-| ![](docs/media/power-ups/bomb-kick.png) | Bomb Kick | Walk into a bomb to roll it down the lane. |
-| ![](docs/media/power-ups/punch.png) | Punch | Press **Z** facing an adjacent bomb to send it three tiles from where it started. |
-| ![](docs/media/power-ups/power-glove.png) | Power Glove | Press **Space** while standing on a bomb you just planted to throw it six tiles. |
+| ![](docs/media/in-game-pickups/bomb-up.png) | Bomb Up | Carry one more bomb at a time. |
+| ![](docs/media/in-game-pickups/fire-up.png) | Fire Up | Extend your blast by one tile. |
+| ![](docs/media/in-game-pickups/skates.png) | Skates | Move faster. |
+| ![](docs/media/in-game-pickups/bomb-kick.png) | Bomb Kick | Walk into a bomb to roll it down the lane. |
+| ![](docs/media/in-game-pickups/punch.png) | Punch | Press **Z** facing an adjacent bomb to send it three tiles from where it started. |
+| ![](docs/media/in-game-pickups/power-glove.png) | Power Glove | Press **Space** while standing on a bomb you just planted to throw it six tiles. |
 
 ### Throw and punch
 
