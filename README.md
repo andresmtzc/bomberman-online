@@ -27,14 +27,14 @@ White, black, green, blue, yellow, red, purple, and orange. Colors shuffle betwe
 
 ## Power-ups
 
-| Pickup | What it does |
-| --- | --- |
-| Bomb Up | Carry one more bomb at a time. |
-| Fire Up | Extend your blast by one tile. |
-| Skates | Move faster. |
-| Bomb Kick | Walk into a bomb to roll it down the lane. |
-| Punch | Press **Z** facing an adjacent bomb to send it three tiles from where it started. |
-| Power Glove | Press **Space** while standing on a bomb you just planted to throw it six tiles. |
+| Icon | Pickup | What it does |
+| :---: | --- | --- |
+| ![](docs/media/power-ups/bomb-up.png) | Bomb Up | Carry one more bomb at a time. |
+| ![](docs/media/power-ups/fire-up.png) | Fire Up | Extend your blast by one tile. |
+| ![](docs/media/power-ups/skates.png) | Skates | Move faster. |
+| ![](docs/media/power-ups/bomb-kick.png) | Bomb Kick | Walk into a bomb to roll it down the lane. |
+| ![](docs/media/power-ups/punch.png) | Punch | Press **Z** facing an adjacent bomb to send it three tiles from where it started. |
+| ![](docs/media/power-ups/power-glove.png) | Power Glove | Press **Space** while standing on a bomb you just planted to throw it six tiles. |
 
 ### Throw and punch
 
