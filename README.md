@@ -17,6 +17,8 @@ No login, no download, no ads, just nostalgia.
 If this gets any sort of traction I might continue developing on free time.\
 ...otherwise enjoyed pushing AI today.
 
+Dedicated to my beautiful Nina
+
 [![Bomberman Online gameplay](https://bm.upsidesmile.com/normal-zone.gif)](https://bm.upsidesmile.com/)
 
 ## Bombers
