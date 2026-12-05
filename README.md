@@ -30,6 +30,7 @@ Launch it from your Home Screen to play without the browser address bar. The gam
 
 ## Live game
 
+- **Invite friend.** Tap the person-plus icon in the game toolbar to share the current game link. The button can also copy the link.
 - **In-game guide.** Tap **i** for the item effects, match basics, and animated demos of Kick, Punch, and Throw.
 - **Kids Mode cheat code.** On mobile, tap **B → A → B → A → B → B → B** during solo practice or the pre-match countdown. **B** counts even while Punch is locked. The heart icon switches to **∞** and a short jingle confirms activation when sound effects are on. You get unlimited hearts and survive falling blocks. Nobody gains or loses points in a round with Kids Mode active.
 - **Custom mobile controls.** Tap the gear, drag the **D-pad**, **A**, and **B** into place, then tap **Done**. Portrait and landscape layouts save separately in your browser.
@@ -46,13 +47,13 @@ Click **Leave Game** to see the session standings and replays. Use the date-and-
 
 ![Session recap with dated history, round controls, and standings](docs/media/guide/session-recap.png)
 
-The reel plays at **1.25×** with stage music and sound effects. Each win shows the last eight seconds of play and the celebration. Earlier heart losses get up to two seconds of footage on either side, and overlapping highlights play together.
+The reel plays at **1.25×** with stage music and sound effects. Each win shows the last eight seconds of play and the celebration. Earlier heart losses get up to two seconds of footage on either side. Overlapping footage is grouped under one letter. Tap a letter to jump there or **Finish** to see the winning moment. While watching a letter, **Play all** restarts the current match’s replay. Autoplay advances through the matches and loops back to the first match in the selected session.
 
 While watching a round or heart-loss highlight, select **Share replay**. Use **Copy link** or **Send** to share the moment you’re watching. Anyone with the link can watch the shared session or hit **Play now** to join the game.
 
 ![Share replay panel with a clip link and the Copy link and Send buttons](docs/media/guide/share-replay.png)
 
-From the Leave Game recap or a shared replay, select **GIF**, then **Save GIF**. The silent GIF uses one fixed crop that fits all active bombers across the clip.
+From the Leave Game recap or a shared replay, select **GIF** to create and download it in one tap. The silent GIF uses one fixed crop that fits all active bombers across the clip.
 
 ## Bombers
 

@@ -108,7 +108,26 @@
     });
 
     const segmentAt = elapsed => segments.find(segment => elapsed < segment.end) || segments.at(-1);
+    const last = segments.at(-1);
+    const winAt = last.end - replay.celebrationMs;
+    const linkedHits = new Map();
+    const chapters = [];
+    for (const segment of segments) {
+      let group;
+      for (const { at, start } of segment.hits) {
+        if (at >= winAt || linkedHits.has(at)) continue;
+        const hit = { at, start, end: Math.min(segment.end, at + 2_000), finish: false };
+        if (group && start <= group.end) group.end = Math.max(group.end, hit.end);
+        else {
+          group = { ...hit };
+          chapters.push(group);
+        }
+        linkedHits.set(at, { ...hit, group });
+      }
+    }
+    chapters.push({ at: winAt, start: Math.max(last.segmentStart, winAt - 2_000), end: last.end, finish: true });
     const validStarts = new Set(segments.flatMap(segment => [segment.segmentStart, ...segment.hits.map(hit => hit.start)]));
+    for (const chapter of chapters) validStarts.add(chapter.start);
 
     function frameAt(elapsed) {
       const { frameAt, segmentStart, highlight } = segmentAt(elapsed);
@@ -134,7 +153,21 @@
       return hit?.start ?? segment.segmentStart;
     }
 
-    function exportWindow(elapsed) {
+    function chapterForLink(start, at) {
+      const chapter = chapters.find(chapter => chapter.at === at && chapter.start === start);
+      const hit = linkedHits.get(at);
+      return chapter ?? (hit?.start === start ? hit : null);
+    }
+
+    function exportWindow(elapsed, chapterAt) {
+      const chapter = chapters.find(chapter => chapter.at === chapterAt) ?? linkedHits.get(chapterAt);
+      if (chapter) {
+        const { start, end, at, finish } = chapter;
+        const segment = finish ? last : segmentAt(at);
+        const captureEnd = finish ? Math.min(end, at + 2_000) : end;
+        return { start, end: captureEnd,
+          bounds: segment.playerBounds(start - segment.segmentStart, captureEnd - segment.segmentStart) };
+      }
       const { segment, hit } = momentAt(elapsed);
       const moment = hit?.at ?? (segment.highlight ? elapsed : segment.end - replay.celebrationMs);
       const start = Math.max(segment.segmentStart, moment - 2_000);
@@ -142,7 +175,7 @@
       return { start, end, bounds: segment.playerBounds(start - segment.segmentStart, end - segment.segmentStart) };
     }
 
-    return { duration, frameAt, soundCues, validStarts, shareStart, exportWindow };
+    return { duration, frameAt, soundCues, validStarts, shareStart, exportWindow, chapters, chapterForLink };
   }
 
   const api = { applyDelta, createTimeline };

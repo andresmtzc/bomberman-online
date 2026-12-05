@@ -41,16 +41,20 @@
         <button class="toolbar-icon" id="reset" type="button" title="Reset practice" aria-label="Reset practice" hidden><span class="toolbar-pixel reset-arrow" aria-hidden="true"></span></button>
         <button class="toolbar-icon" id="leave" type="button" title="Leave game" aria-label="Leave game" disabled><span class="toolbar-pixel exit-door" aria-hidden="true"></span></button>
         <button class="toolbar-icon" id="fullscreen" type="button" title="Enter fullscreen" aria-label="Enter fullscreen" aria-pressed="false" hidden><span class="toolbar-pixel expand" aria-hidden="true"></span></button>
+        <button class="toolbar-icon" id="invite" type="button" title="Invite friend" aria-label="Invite friend" disabled><span class="toolbar-pixel invite-friend" aria-hidden="true"></span></button>
         <div class="profile-controls">
           <label class="name-control"><input id="player-name" aria-label="Player name" placeholder="Your name" maxlength="10" autocomplete="nickname" enterkeyhint="done"></label>
           <span id="kids-indicator" hidden>Kids Mode</span>
         </div>
-        <button class="primary" id="invite" type="button" disabled>Copy invite link</button>
       </div>
     </header>
-    <div id="invite-fallback" hidden>
-      <label for="invite-url">Share this link</label><input id="invite-url" type="text" readonly>
-    </div>
+    <dialog id="invite-fallback" aria-labelledby="invite-title">
+      <div class="guide-heading">
+        <h2 id="invite-title">Invite friend</h2>
+        <form method="dialog"><button type="submit" aria-label="Close invite">×</button></form>
+      </div>
+      <label class="invite-link">Share this link <input id="invite-url" type="url" readonly></label>
+    </dialog>
     <div class="board">
       <div class="corner-row" id="corners-north" role="group" aria-label="North player panels">
         <div id="round-clock" role="timer" aria-label="Time until falling blocks">--:--</div>

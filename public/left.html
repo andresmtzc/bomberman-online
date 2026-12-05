@@ -41,22 +41,27 @@
           <div class="arena-field"><canvas id="replay-arena" width="420" height="270" aria-label="Match replay"></canvas></div>
         </div>
         <div class="reel-controls">
-          <button id="clip-previous" type="button" aria-label="Previous replay">◀</button>
+          <button id="clip-previous" type="button" aria-label="Previous match">◀</button>
           <button id="clip-play" type="button">Pause</button>
-          <button id="clip-next" type="button" aria-label="Next replay">▶</button>
+          <button id="clip-next" type="button" aria-label="Next match">▶</button>
           <button class="toolbar-icon audio-toggle" id="sound" type="button" title="Sound effects" aria-label="Sound effects" aria-pressed="true"><span class="toolbar-pixel speaker" aria-hidden="true"></span></button>
           <button class="toolbar-icon audio-toggle" id="music" type="button" title="Music" aria-label="Music" aria-pressed="true"><span class="toolbar-pixel note" aria-hidden="true"></span></button>
-          <button id="export-gif" type="button" title="Export the moment as a silent GIF" disabled>GIF</button>
-          <a id="save-gif" class="rejoin" download hidden>Save GIF</a>
           <button id="enable-replay-audio" type="button" hidden>Enable audio</button>
-          <span class="sr" id="gif-status" role="status"></span>
+          <div id="replay-highlights" role="group" aria-labelledby="highlight-label" hidden>
+            <span id="highlight-label">Highlights</span>
+            <div id="highlight-buttons"></div>
+          </div>
+          <div class="reel-actions">
+            <button class="primary" id="export-gif" type="button" title="Export the moment as a silent GIF" disabled>GIF</button>
+            <button class="primary" id="share-replay" type="button" hidden>Share replay</button>
+            <span class="sr" id="gif-status" role="status"></span>
+          </div>
         </div>
       </section>
       <section class="recap-standings" aria-labelledby="standings-heading">
         <div id="session-fallback"></div>
         <div class="standings-heading">
           <h2 id="standings-heading">Standings</h2>
-          <button id="share-replay" type="button" hidden>Share replay</button>
         </div>
         <table>
           <thead><tr><th scope="col">Rank</th><th scope="col">Player</th><th scope="col">Wins</th></tr></thead>
@@ -72,7 +77,7 @@
     <input id="share-url" type="url" aria-label="Replay link" readonly hidden>
     <div class="share-actions">
       <button id="share-copy" type="button" disabled>Copy link</button>
-      <button id="share-send" type="button" disabled hidden>Send</button>
+      <button class="primary" id="share-send" type="button" disabled hidden>Send</button>
     </div>
     <p id="share-status" role="status"></p>
   </dialog>

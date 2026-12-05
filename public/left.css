@@ -12,8 +12,17 @@
 .recap-heading a, .recap-page h2, .reel-caption, .reel-controls {
   font-family: 'Press Start 2P', monospace;
 }
-.recap-heading a { flex: none; padding: 10px; font-size: 9px; }
-.recap-heading .play-now { padding: 13px 17px; font-size: clamp(9px, 2.6vw, 12px); animation: play-now-blink 1.4s steps(1, end) infinite; }
+.recap-heading a {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-height: 44px;
+  min-width: min(42%, 160px);
+  padding: 10px 14px;
+  font-size: clamp(9px, 2.7vw, 12px);
+  text-align: center;
+}
+.recap-heading .rejoin { animation: play-now-blink 1.4s steps(1, end) infinite; }
 @keyframes play-now-blink {
   0%, 100% { background: #ffe493; box-shadow: 0 0 0 2px #86713c; }
   50% { background: #e2ce80; box-shadow: 0 0 0 2px transparent; }
@@ -22,7 +31,6 @@
 .recap-standings { width: min(100%, 420px); margin: 14px auto 0; }
 .standings-heading { display: flex; gap: 8px; align-items: baseline; justify-content: space-between; flex-wrap: wrap; margin-bottom: 8px; }
 .standings-heading h2 { margin: 0; }
-#share-replay { font-size: 12px; }
 .recap-standings table { width: 100%; border-collapse: collapse; background: #1d2316; }
 .recap-standings th, .recap-standings td {
   padding: 6px;
@@ -44,7 +52,34 @@
 #session-fallback .session-controls { margin-bottom: 10px; }
 .reel-controls { justify-content: center; flex-wrap: wrap; padding-top: 5px; font-size: 8px; }
 .reel-controls button { min-height: 36px; font: inherit; }
-#save-gif { display: inline-flex; align-items: center; min-height: 32px; border: 1px solid var(--trim); background: var(--panel); color: var(--lit); }
+#replay-highlights {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 100%;
+  min-width: 0;
+  gap: 7px;
+  color: #f2dfae;
+}
+#highlight-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  min-width: 0;
+  gap: 4px;
+  padding: 2px 0;
+}
+#replay-highlights:has(button:nth-child(8)) { flex-direction: column; }
+#replay-highlights button { flex: none; min-width: 36px; white-space: nowrap; }
+#replay-highlights button[aria-pressed="true"] { color: #181b11; background: #f2d886; border-color: #ffe493; }
+.reel-actions {
+  display: flex;
+  justify-content: center;
+  flex: 0 0 100%;
+  gap: 8px;
+  padding-top: 4px;
+}
+.reel-actions button { min-height: 32px; padding: 6px 10px; font-size: 9px; }
 .reel-controls .toolbar-icon { display: grid; place-items: center; position: relative; width: 36px; padding: 0; color: #edd586; }
 #share-dialog { width: min(420px, calc(100% - 22px)); padding: 15px; border: 1px solid #b6a361; background: #202417; color: #f4ecd6; }
 #share-dialog::backdrop { background: #080a07bd; }
@@ -53,6 +88,7 @@
 #share-dialog p { font-size: 13px; }
 #share-url { width: 100%; user-select: all; }
 .share-actions { display: flex; gap: 8px; margin-top: 9px; }
+#share-send { margin-inline-start: auto; }
 
 @media (orientation: portrait), (pointer: fine), (pointer: none) {
   #reel { grid-template-rows: clamp(18px, 3vw, 25px) var(--hud-height) auto minmax(var(--hud-height), auto); }
@@ -65,7 +101,7 @@
 }
 
 @media (orientation: portrait) and (max-width: 640px) {
-  .recap-heading a { padding: 6px; }
+  .recap-heading a { padding: 8px 10px; }
 }
 
 @media (pointer: coarse) and (orientation: landscape) {
@@ -83,8 +119,7 @@
     align-items: stretch;
     left: var(--left-inset);
   }
-  .recap-heading a { text-align: center; font-size: 8px; }
-  .recap-heading .play-now { padding: 10px 5px; }
+  .recap-heading a { min-width: 0; min-height: 38px; padding: 6px 4px; font-size: 9px; }
   #recap-session { padding: 0 2px; font-size: 10px; }
   .reel-caption { position: absolute; inset: 0 0 auto; height: var(--landscape-clock); }
   .session-controls button { padding-inline: 5px; }
@@ -98,6 +133,16 @@
     padding: 0;
   }
   .reel-controls button { min-height: 32px; padding: 4px 6px; }
+  #replay-highlights { flex-direction: column; }
+  #highlight-buttons {
+    max-width: 100%;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+    touch-action: pan-x;
+  }
+  .reel-actions { flex-wrap: wrap; gap: 4px; }
+  .reel-actions button { min-height: 32px; font-size: 8px; }
   .reel-controls .toolbar-icon { width: 32px; }
   #enable-replay-audio { flex-basis: 100%; }
   #reel:not([hidden]) + .recap-standings {
@@ -115,7 +160,6 @@
   .recap-standings table { table-layout: fixed; }
   .recap-standings th:first-child, .recap-standings th:last-child { width: 25%; }
   .recap-player { gap: 3px; }
-  #share-replay { font-size: 10px; padding: 3px 5px; }
   .recap-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .recap-portrait { width: 14px; height: 14px; }
 }

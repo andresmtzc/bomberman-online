@@ -113,6 +113,22 @@ test('earlier heart losses keep short windows and merge overlapping footage into
   assert.deepEqual(timeline.soundCues.filter(cue => cue.type === 'hurt').map(cue => cue.offset),
     [1_000, 5_000, 9_000, 11_000, 15_000, 23_000, 27_000]);
   assert.deepEqual(timeline.soundCues.at(-1), { offset: 32_000, type: 'win' });
+  assert.deepEqual(timeline.chapters.map(chapter => chapter.at),
+    [1_000, 9_000, 15_000, 19_000, 32_000]);
+  assert.deepEqual(timeline.chapters[0], { at: 1_000, start: 0, end: 7_000, finish: false });
+  assert.deepEqual(timeline.chapters[3], { at: 19_000, start: 17_000, end: 29_000, finish: false });
+  assert.deepEqual(timeline.chapters.at(-1), { at: 32_000, start: 30_000, end: 36_000, finish: true });
+  assert.equal(timeline.chapterForLink(0, 1_000), timeline.chapters[0]);
+  const olderLink = timeline.chapterForLink(3_000, 5_000);
+  assert.equal(olderLink.start, 3_000);
+  assert.equal(olderLink.group, timeline.chapters[0]);
+  assert.equal(timeline.chapterForLink(3_100, 5_000), null);
+  assert.deepEqual(timeline.exportWindow(0, 1_000), {
+    start: 0, end: 7_000, bounds: { left: -16, top: -28, right: 84, bottom: 58 },
+  });
+  assert.deepEqual(timeline.exportWindow(3_000, 5_000), {
+    start: 3_000, end: 7_000, bounds: { left: -4, top: -28, right: 84, bottom: 58 },
+  });
   assert.equal(timeline.shareStart(1_050), 0, 'sharing the first hit keeps its lead-in');
   assert.equal(timeline.shareStart(5_050), 3_000, 'sharing the next hit starts two seconds before it, inside the merged clip');
   assert.ok(timeline.validStarts.has(3_000));

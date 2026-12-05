@@ -12,7 +12,7 @@
   font-variant-numeric: tabular-nums;
 }
 #guide-open { font: 14px 'Press Start 2P', monospace; }
-#game-guide {
+#game-guide, #invite-fallback {
   width: min(720px, calc(100% - 22px));
   max-height: calc(100dvh - 22px);
   padding: 0;
@@ -24,7 +24,10 @@
   color: #f4ecd6;
   box-shadow: 0 0 0 3px #201d12, 0 8px 28px #0c0d09;
 }
-#game-guide::backdrop { background: #080a07be; }
+#game-guide::backdrop, #invite-fallback::backdrop { background: #080a07be; }
+#invite-fallback { width: min(420px, calc(100% - 22px)); }
+.invite-link { display: grid; gap: 7px; padding: 14px; font-size: 13px; }
+#invite-url { min-width: 0; width: 100%; font-size: 16px; }
 .guide-heading {
   position: sticky;
   top: 0;

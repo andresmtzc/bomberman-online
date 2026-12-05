@@ -41,7 +41,6 @@
   let warned = false;
   let defeated = false, defeatUntil = 0, resultKey = '', resultStarted = 0, winner = null;
   let flashTitle = '', flashLabel = '';
-  $('invite').hidden = Boolean(config.defaultGame);
   const net = new ArenaNetwork({
     inviteOrigin: config.inviteOrigin,
     defaultGame: config.defaultGame,
@@ -289,17 +288,31 @@
     });
   }
   let copyTimer;
-  $('invite').onclick = async () => {
+  const invite = $('invite');
+  invite.onclick = async () => {
+    const url = net.inviteUrl;
+    controls.clear();
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title: 'Bomberman Online', url });
+        return;
+      } catch (error) {
+        if (error.name === 'AbortError') return;
+      }
+    }
     try {
-      await navigator.clipboard.writeText(net.inviteUrl);
-      setText('invite', t('Link copied!'));
+      await navigator.clipboard.writeText(url);
+      invite.dataset.copied = '';
+      invite.title = t('Link copied!');
       setText('announce', t('Invite link copied.'));
       clearTimeout(copyTimer);
-      copyTimer = setTimeout(() => setText('invite', t('Copy invite link')), 1800);
-      canvas.focus({preventScroll:true});
+      copyTimer = setTimeout(() => {
+        delete invite.dataset.copied;
+        invite.title = t('Invite friend');
+      }, 1800);
     } catch {
-      $('invite-fallback').hidden = false;
-      $('invite-url').value = net.inviteUrl;
+      $('invite-url').value = url;
+      if (!$('invite-fallback').open) $('invite-fallback').showModal();
       $('invite-url').select();
     }
   };

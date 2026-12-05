@@ -34,7 +34,7 @@
       this.tracks = data.bgms;
       this.stageTracks = data.stageTracks || {};
       this.buffers = new Map();
-      this.playing = new Set();
+      this.playing = new Map();
       this.lastCue = new Map();
       this.enabled = true;
       this.musicEnabled = true;
@@ -161,7 +161,7 @@
     voice(source, gain, output = this.master) {
       source.connect(gain);
       gain.connect(output);
-      this.playing.add(source);
+      this.playing.set(source, gain);
       source.onended = () => {
         this.playing.delete(source);
         source.disconnect();
@@ -169,10 +169,25 @@
       };
     }
 
-    stopEffects() {
-      for (const source of this.playing) source.stop();
+    stopEffects(fade = 0) {
+      const now = this.context?.currentTime ?? 0;
+      for (const [source, gain] of this.playing) {
+        if (fade) {
+          const level = gain.gain;
+          const current = level.value;
+          level.cancelScheduledValues(now);
+          level.setValueAtTime(current, now);
+          level.linearRampToValueAtTime(0, now + fade);
+        }
+        source.stop(now + fade);
+      }
       this.playing.clear();
       this.lastCue.clear();
+      const blast = this.blastMix?.gain;
+      if (blast) {
+        blast.cancelScheduledValues(now);
+        blast.setValueAtTime(1, now);
+      }
       this.roundVoice = null;
       this.music.volume = musicLevel;
     }

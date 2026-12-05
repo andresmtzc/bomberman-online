@@ -2,7 +2,8 @@
 
 (() => {
   const workerUrl = new URL('replay-gif-worker.js', document.currentScript.src);
-  const frameTime = 80;
+  const minimumFrameTime = 80;
+  const maxFrames = 48;
 
   function fitAxis(start, end, limit, minimum) {
     const first = Math.max(0, Math.floor(start));
@@ -11,8 +12,9 @@
     return [Math.max(0, Math.min(limit - size, Math.round((first + last - size) / 2))), size];
   }
 
-  async function createGif(timeline, elapsed, playbackRate, sprites, art, palettes, stages) {
-    const capture = timeline.exportWindow(elapsed);
+  async function createGif(timeline, elapsed, playbackRate, sprites, art, palettes, stages, chapterAt) {
+    const capture = timeline.exportWindow(elapsed, chapterAt);
+    const frameTime = Math.max(minimumFrameTime, Math.ceil((capture.end - capture.start) / (playbackRate * maxFrames * 10)) * 10);
     const scene = document.createElement('canvas');
     scene.width = 420;
     scene.height = 270;

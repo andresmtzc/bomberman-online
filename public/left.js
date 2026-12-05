@@ -8,6 +8,7 @@
   const shared = /^\/r\/([a-f0-9]{48})$/.exec(location.pathname)?.[1];
   const sharedClip = shared && /^[1-9]\d*$/.test(query.get('clip') || '') ? Number(query.get('clip')) - 1 : 0;
   const sharedStart = shared && /^[1-9]\d*$/.test(query.get('t') || '') ? Number(query.get('t')) : 0;
+  const sharedMoment = shared && /^\d+$/.test(query.get('m') || '') ? Number(query.get('m')) : null;
   const game = query.get('g');
   if (!shared && /^[a-f0-9]{32}$/.test(game || '')) link.searchParams.set('g', game);
   $('rejoin').href = link.href;
@@ -95,15 +96,21 @@
   }
   const previous = $('clip-previous'), play = $('clip-play'), next = $('clip-next');
   const caption = $('clip-name');
+  const highlights = $('replay-highlights');
+  const highlightButtons = $('highlight-buttons');
   const sessionPicker = $('recap-session');
   const sessionControls = $('session-controls');
   const older = $('session-older'), newer = $('session-newer');
   const shareButton = $('share-replay');
-  const gifButton = $('export-gif'), gifSave = $('save-gif'), gifStatus = $('gif-status');
+  const gifButton = $('export-gif'), gifStatus = $('gif-status');
   const playbackRate = 1.25;
+  const cutFade = .025;
+  const maxSoundLag = 150;
   let index = 0, selection = 0, preloaded, timeline, elapsed = 0, resumedAt = null, animation, nextSound = 0;
   let previousSegment, finishCaption, highlightCaption, recap, replayPath, replayToken, sessionSelection = 0;
-  let displayedOffset = 0, selectedReplay, gifUrl, gifBusy = false;
+  let displayedOffset = 0, selectedReplay, gifBusy = false;
+  const chapterButtons = new Map();
+  let chosenChapter = null, markedChapter = null, fromHighlight = false;
 
   const dateLabel = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   if (current) sessionPicker.add(new Option(current.completedAt ? dateLabel.format(new Date(current.completedAt)) : t('This session'), 'current'));
@@ -126,7 +133,7 @@
     if (resumedAt !== null) elapsed = playbackOffset(now);
     resumedAt = active ? now : null;
     audio.setActive(active);
-    play.textContent = t(active ? 'Pause' : elapsed >= timeline.duration ? 'Replay' : 'Play');
+    play.textContent = t(active && !fromHighlight ? 'Pause' : 'Play all');
     if (active) animation = requestAnimationFrame(frame);
   }
 
@@ -134,10 +141,19 @@
     displayedOffset = offset;
     const { world, celebration, segmentStart, highlight } = timeline.frameAt(offset);
     if (previousSegment !== segmentStart) {
-      if (previousSegment !== undefined) audio.stopEffects();
+      if (previousSegment !== undefined) audio.stopEffects(cutFade);
       previousSegment = segmentStart;
-      caption.textContent = highlight ? highlightCaption : finishCaption;
     }
+    if (chosenChapter && (offset >= chosenChapter.end || (!chosenChapter.finish && world.result))) chosenChapter = null;
+    const chapter = chosenChapter?.group ?? chosenChapter ??
+      timeline.chapters.findLast(chapter => chapter.start <= offset && offset <= chapter.end);
+    if (markedChapter !== chapter) {
+      chapterButtons.get(markedChapter)?.setAttribute('aria-pressed', 'false');
+      chapterButtons.get(chapter)?.setAttribute('aria-pressed', 'true');
+      markedChapter = chapter;
+    }
+    const label = (chapter ? !chapter.finish : highlight) ? highlightCaption : finishCaption;
+    if (caption.textContent !== label) caption.textContent = label;
     const winner = world.result ? world.players.find(player => player.id === world.winner) : null;
     renderer.draw(world, winner, celebration);
     renderer.drawNames(world);
@@ -147,35 +163,81 @@
   function frame(now) {
     const offset = playbackOffset(now);
     const segmentStart = paint(offset);
+    const oldestAudible = Math.max(segmentStart, offset - maxSoundLag);
     while (timeline.soundCues[nextSound]?.offset <= offset) {
       const cue = timeline.soundCues[nextSound++];
-      if (cue.offset >= segmentStart) audio.cue(cue.type);
+      if (cue.offset >= oldestAudible) audio.cue(cue.type);
     }
     if (offset < timeline.duration) animation = requestAnimationFrame(frame);
-    else if (index + 1 < recap.clips.length) select(index + 1, true);
-    else setPlaying(false);
+    else if (recap.clips.length === 1) playChapter(null);
+    else select((index + 1) % recap.clips.length, { automatic: true });
   }
 
-  function clearGif() {
-    if (gifUrl) URL.revokeObjectURL(gifUrl);
-    gifUrl = null;
-    gifSave.hidden = true;
-    gifSave.removeAttribute('href');
+  function resetGifControl() {
     gifButton.disabled = true;
     gifButton.textContent = gifBusy ? t('Making GIF…') : 'GIF';
     gifStatus.textContent = '';
   }
 
-  async function select(target, autoplay, start = 0) {
-    const attempt = ++selection;
+  function seek(start) {
     cancelAnimationFrame(animation);
-    audio.setActive(false);
+    resumedAt = null;
+    if (previousSegment !== undefined) audio.stopEffects(cutFade);
+    elapsed = start;
+    nextSound = timeline.soundCues.findIndex(cue => cue.offset >= start);
+    if (nextSound < 0) nextSound = timeline.soundCues.length;
+    previousSegment = undefined;
+    paint(start);
+  }
+
+  function playChapter(chapter) {
+    ++selection;
+    resetGifControl();
+    gifButton.disabled = gifBusy;
+    chosenChapter = chapter;
+    fromHighlight = chapter !== null;
+    seek(chapter?.start ?? 0);
+    setPlaying(true);
+  }
+
+  function showHighlights() {
+    markedChapter = null;
+    chapterButtons.clear();
+    highlightButtons.replaceChildren();
+    const chapters = timeline?.chapters || [];
+    highlights.hidden = chapters.length < 2;
+    if (highlights.hidden) return;
+    chapters.forEach((chapter, index) => {
+      const button = document.createElement('button');
+      const letter = String.fromCharCode(65 + index % 26).repeat(1 + Math.floor(index / 26));
+      const label = chapter.finish ? t('Finish') : t('Highlight {letter}', { letter });
+      button.type = 'button';
+      button.textContent = chapter.finish ? label : letter;
+      button.title = label;
+      button.setAttribute('aria-label', label);
+      button.setAttribute('aria-pressed', 'false');
+      button.onclick = () => playChapter(chapter);
+      chapterButtons.set(chapter, button);
+      highlightButtons.append(button);
+    });
+  }
+
+  async function select(target, { start = 0, moment = null, automatic = false } = {}) {
+    const attempt = ++selection;
+    const clipPath = replayPath + target;
+    const token = replayToken;
+    cancelAnimationFrame(animation);
+    if (automatic) audio.stopEffects(cutFade);
+    else audio.setActive(false);
     resumedAt = null;
     elapsed = 0;
     nextSound = 0;
     previousSegment = undefined;
     timeline = selectedReplay = null;
-    clearGif();
+    chosenChapter = null;
+    fromHighlight = false;
+    showHighlights();
+    resetGifControl();
     index = target;
     const clip = recap.clips[index];
     previous.disabled = index === 0;
@@ -186,24 +248,30 @@
       (clip.unranked ? ' · ' + t('Kids Mode') : '');
     highlightCaption = stage + ' · ' + t('Heart loss');
     caption.textContent = finishCaption;
-    $('clip-index').textContent = (index + 1) + ' / ' + recap.clips.length;
+    $('clip-index').textContent = t('Match {number} / {total}', { number: index + 1, total: recap.clips.length });
     try {
-      const cached = preloaded?.index === index && await preloaded.data;
-      const replay = cached || await get(replayPath + index, replayToken);
+      const cached = preloaded?.index === target && await preloaded.data;
+      if (attempt !== selection) return;
+      const replay = cached || await get(clipPath, token);
       if (attempt !== selection) return;
       selectedReplay = replay;
       timeline = ReplayTimeline.createTimeline(replay);
       audio.setStage(replay.stage);
-      if (timeline.validStarts.has(start)) elapsed = start;
-      while (timeline.soundCues[nextSound]?.offset < elapsed) nextSound++;
-      paint(elapsed);
+      chosenChapter = timeline.chapterForLink(start, moment);
+      fromHighlight = chosenChapter !== null;
+      showHighlights();
+      seek(timeline.validStarts.has(start) ? start : 0);
       play.disabled = false;
       gifButton.disabled = gifBusy;
-      setPlaying(autoplay);
-      preloaded = index + 1 < recap.clips.length
-        ? { index: index + 1, data: get(replayPath + (index + 1), replayToken).catch(() => null) } : null;
+      setPlaying(true);
+      const following = (target + 1) % recap.clips.length;
+      preloaded = following !== target
+        ? { index: following, data: get(replayPath + following, token).catch(() => null) } : null;
     } catch {
-      if (attempt === selection) caption.textContent = t('This replay is unavailable.');
+      if (attempt === selection) {
+        audio.setActive(false);
+        caption.textContent = t('This replay is unavailable.');
+      }
     }
   }
 
@@ -214,7 +282,10 @@
     audio.setActive(false);
     resumedAt = null;
     timeline = preloaded = selectedReplay = null;
-    clearGif();
+    chosenChapter = null;
+    fromHighlight = false;
+    showHighlights();
+    resetGifControl();
     previous.disabled = play.disabled = next.disabled = true;
     older.disabled = sessionPicker.selectedIndex >= sessionPicker.options.length - 1;
     newer.disabled = sessionPicker.selectedIndex <= 0;
@@ -233,8 +304,8 @@
       else $('clip-index').before(sessionControls);
       shareButton.hidden = Boolean(shared || !recap.id || !recap.clips.length);
       if (recap.clips.length) {
-        if (sharedClip < recap.clips.length) select(sharedClip, true, sharedStart);
-        else select(0, true);
+        if (sharedClip < recap.clips.length) select(sharedClip, { start: sharedStart, moment: sharedMoment });
+        else select(0);
       } else showStatus('This session has no saved win clips.');
     } catch {
       if (attempt === sessionSelection) showStatus('This session recap is unavailable.');
@@ -249,7 +320,9 @@
   shareSend.hidden = typeof navigator.share !== 'function';
   shareButton.onclick = async () => {
     const clipToShare = index + 1;
-    const startToShare = timeline?.shareStart(displayedOffset) || 0;
+    const chapter = chosenChapter ?? (fromHighlight ? markedChapter : null);
+    const startToShare = chapter?.start ?? timeline?.shareStart(displayedOffset) ?? 0;
+    const chapterToShare = chapter?.at;
     shareUrl.hidden = true;
     shareCopy.disabled = shareSend.disabled = true;
     shareStatus.textContent = t('Creating link…');
@@ -260,6 +333,7 @@
       const url = new URL((await response.json()).path, location.origin);
       url.searchParams.set('clip', String(clipToShare));
       if (startToShare > 0) url.searchParams.set('t', String(startToShare));
+      if (chapterToShare !== undefined) url.searchParams.set('m', String(chapterToShare));
       shareUrl.value = url.href;
       shareUrl.hidden = false;
       shareCopy.disabled = shareSend.disabled = false;
@@ -282,9 +356,9 @@
   };
   gifButton.onclick = async () => {
     if (!selectedReplay || gifBusy) return;
-    clearGif();
     const attempt = selection;
     const offset = displayedOffset;
+    const chapterAt = (chosenChapter ?? (fromHighlight ? markedChapter : null))?.at;
     const capture = ReplayTimeline.createTimeline(selectedReplay);
     const name = 'bomberman-' + selectedReplay.stage + '-round-' + recap.clips[index].round + '.gif';
     gifBusy = true;
@@ -292,13 +366,17 @@
     gifButton.textContent = t('Making GIF…');
     gifStatus.textContent = t('Making a cropped GIF of this moment.');
     try {
-      const blob = await ReplayGif.create(capture, offset, playbackRate, sprites, art, palettes, stages);
-      if (attempt !== selection) return;
-      gifUrl = URL.createObjectURL(blob);
-      gifSave.href = gifUrl;
-      gifSave.download = name;
-      gifSave.hidden = false;
-      gifStatus.textContent = t('Your GIF is ready to save.');
+      const blob = await ReplayGif.create(capture, offset, playbackRate, sprites, art, palettes, stages, chapterAt);
+      const url = URL.createObjectURL(blob);
+      const download = document.createElement('a');
+      download.hidden = true;
+      download.href = url;
+      download.download = name;
+      document.body.append(download);
+      download.click();
+      download.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      if (attempt === selection) gifStatus.textContent = t('GIF download started.');
     } catch {
       if (attempt === selection) gifStatus.textContent = t('GIF export failed. Try again.');
     } finally {
@@ -307,15 +385,15 @@
       gifButton.textContent = 'GIF';
     }
   };
-  previous.onclick = () => select(index - 1, true);
-  next.onclick = () => select(index + 1, true);
+  previous.onclick = () => select(index - 1);
+  next.onclick = () => select(index + 1);
   enableAudio.onclick = () => {
     if (!timeline || resumedAt !== null) return;
-    if (elapsed >= timeline.duration) select(index, true);
+    if (elapsed >= timeline.duration) select(index);
     else setPlaying(true);
   };
   play.onclick = () => {
-    if (elapsed >= timeline.duration) select(0, true);
+    if (fromHighlight) playChapter(null);
     else setPlaying(resumedAt === null);
   };
   document.addEventListener('visibilitychange', () => {

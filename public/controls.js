@@ -12,14 +12,13 @@ class ArenaControls {
     this.network = network;
     this.padZone = document.querySelector('.dpad-zone');
     this.pad = document.querySelector('.dpad');
-    this.guide = document.getElementById('game-guide');
     this.directions = new Map();
     this.padTouches = new Map();
     this.actionTouches = new Map();
 
     const landscapeTouch = window.matchMedia('(pointer: coarse) and (orientation: landscape)');
     const startStick = event => {
-      if (event.button !== 0 || this.editor?.editing || this.guide?.open) return;
+      if (event.button !== 0 || this.editor?.editing || document.querySelector('dialog[open]')) return;
       event.preventDefault();
       this.padZone.setPointerCapture(event.pointerId);
       const { left, top } = this.padZone.getBoundingClientRect();
@@ -136,7 +135,8 @@ class ArenaControls {
 
   keyDown(event) {
     const target = event.target;
-    if (this.editor?.editing || this.guide?.open || event.ctrlKey || event.altKey || event.metaKey || target.closest?.('input,select,textarea')) return;
+    if (this.editor?.editing || document.querySelector('dialog[open]') ||
+        event.ctrlKey || event.altKey || event.metaKey || target.closest?.('input,select,textarea')) return;
     const padKey = event.code === 'Space' || event.code === 'Enter';
     const direction = MOVE_KEYS[event.code] || (padKey && target.dataset?.dir);
     if (direction) {

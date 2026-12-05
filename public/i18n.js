@@ -32,7 +32,8 @@ Player name|Nombre del jugador|Nome do jogador|プレイヤー名|플레이어 �
 Your name|Tu nombre|Seu nome|名前|이름
 Kids Mode|Modo infantil|Modo infantil|キッズモード|어린이 모드
 Kids Mode enabled.|Modo infantil activado.|Modo infantil ativado.|キッズモードが有効になりました。|어린이 모드가 켜졌어요.
-Copy invite link|Copiar enlace de invitación|Copiar link de convite|招待リンクをコピー|초대 링크 복사
+Invite friend|Invitar|Convidar|友達を招待|친구 초대
+Close invite|Cerrar invitación|Fechar convite|招待を閉じる|초대 닫기
 Share this link|Comparte este enlace|Compartilhe este link|このリンクを共有|이 링크 공유
 Link copied!|¡Enlace copiado!|Link copiado!|リンクをコピーしました！|링크를 복사했어요!
 Invite link copied.|Enlace de invitación copiado.|Link de convite copiado.|招待リンクをコピーしました。|초대 링크를 복사했어요.
@@ -148,19 +149,21 @@ Older session|Sesión anterior|Sessão anterior|前のセッション|이전 세
 Newer session|Sesión siguiente|Sessão seguinte|次のセッション|다음 세션
 This session|Esta sesión|Esta sessão|このセッション|이 세션
 Match replay|Repetición de la partida|Replay da partida|対戦リプレイ|경기 리플레이
-Previous replay|Repetición anterior|Replay anterior|前のリプレイ|이전 리플레이
-Next replay|Siguiente repetición|Próximo replay|次のリプレイ|다음 리플레이
 Pause|Pausar|Pausar|一時停止|일시 정지
-Play|Reproducir|Reproduzir|再生|재생
-Replay|Repetir|Rever|もう一度|다시 보기
+Play all|Ver todo|Ver tudo|通し再生|전체 재생
 Heart loss|Pérdida de corazón|Perda de coração|ハート減少|하트 손실
+Highlights|Momentos|Destaques|ハイライト|하이라이트
+Highlight {letter}|Momento {letter}|Destaque {letter}|ハイライト{letter}|하이라이트 {letter}
+Finish|Final|Final|決着|결승 장면
+Match {number} / {total}|Partida {number} / {total}|Partida {number} / {total}|試合 {number} / {total}|경기 {number} / {total}
+Previous match|Partida anterior|Partida anterior|前の試合|이전 경기
+Next match|Siguiente partida|Próxima partida|次の試合|다음 경기
 This replay is unavailable.|Esta repetición no está disponible.|Este replay não está disponível.|このリプレイは再生できません。|이 리플레이를 볼 수 없어요.
 Replay playback is unavailable.|No se puede reproducir la repetición.|Não foi possível carregar o replay.|リプレイを再生できません。|리플레이를 재생할 수 없어요.
 Export the moment as a silent GIF|Exportar el momento como GIF sin sonido|Exportar o momento como GIF sem som|この場面を音声なしのGIFで保存|이 장면을 무음 GIF로 내보내기
-Save GIF|Guardar GIF|Salvar GIF|GIFを保存|GIF 저장
 Making GIF…|Creando GIF…|Criando GIF…|GIFを作成中…|GIF 만드는 중…
 Making a cropped GIF of this moment.|Creando un GIF recortado de este momento.|Criando um GIF recortado deste momento.|この場面を切り抜いたGIFを作成しています。|이 장면을 잘라 GIF를 만들고 있어요.
-Your GIF is ready to save.|Tu GIF está listo para guardar.|Seu GIF está pronto para salvar.|GIFを保存できます。|GIF를 저장할 수 있어요.
+GIF download started.|Se inició la descarga del GIF.|O download do GIF começou.|GIFのダウンロードを開始しました。|GIF 다운로드를 시작했어요.
 GIF export failed. Try again.|No se pudo exportar el GIF. Intenta de nuevo.|Não foi possível exportar o GIF. Tente de novo.|GIFの作成に失敗しました。もう一度お試しください。|GIF를 만들지 못했어요. 다시 시도해 주세요.
 Enable audio|Activar sonido|Ativar áudio|音声を有効にする|오디오 켜기
 Standings|Clasificación|Classificação|順位表|순위표
