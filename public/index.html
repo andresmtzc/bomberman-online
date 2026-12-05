@@ -88,11 +88,17 @@
     </div>
     <div id="control-bounds" aria-hidden="true"></div>
     <dialog id="game-guide" aria-labelledby="guide-title">
-      <div class="guide-heading">
-        <h2 id="guide-title">How to play</h2>
-        <form method="dialog"><button type="submit" aria-label="Close guide" autofocus>×</button></form>
+      <div class="guide-header">
+        <div class="guide-heading">
+          <h2 id="guide-title">Game guide</h2>
+          <form method="dialog"><button type="submit" aria-label="Close guide" autofocus>×</button></form>
+        </div>
+        <div class="guide-tabs" role="tablist" aria-labelledby="guide-title">
+          <button id="guide-play-tab" type="button" role="tab" aria-selected="true" aria-controls="guide-play">How to play</button>
+          <button id="guide-about-tab" type="button" role="tab" aria-selected="false" aria-controls="guide-about" tabindex="-1">About</button>
+        </div>
       </div>
-      <div class="guide-content">
+      <div class="guide-content" id="guide-play" role="tabpanel" aria-labelledby="guide-play-tab" tabindex="0">
         <p data-i18n="Move with {wasd}, arrows, or the D-pad. Plant with {space} or {a}.">Move with <kbd data-i18n-part="wasd">WASD</kbd>, arrows, or the D-pad. Plant with <kbd data-i18n-part="space">Space</kbd> or <kbd data-i18n-part="a">A</kbd>.</p>
         <p data-i18n="Last bomber or team standing wins. {hurry} starts at {time}.">Last bomber or team standing wins. <strong data-i18n-part="hurry">Hurry Up</strong> starts at <strong data-i18n-part="time">1:30</strong>.</p>
         <dl class="guide-pickups">
@@ -119,6 +125,25 @@
             <p data-i18n="Stand on your planted bomb. Press {space} or {a} again to throw.">Stand on your planted bomb. Press <kbd data-i18n-part="space">Space</kbd> or <kbd data-i18n-part="a">A</kbd> again to throw.</p>
           </section>
         </div>
+        <h3 class="guide-section-title">Toolbar</h3>
+        <dl class="guide-toolbar">
+          <div><dt><span class="guide-toolbar-icon" aria-hidden="true"><span class="toolbar-pixel speaker"></span></span>Sound effects</dt><dd>Toggle sound effects.</dd></div>
+          <div><dt><span class="guide-toolbar-icon" aria-hidden="true"><span class="toolbar-pixel note"></span></span>Music</dt><dd>Toggle stage music.</dd></div>
+          <div><dt><span class="guide-toolbar-icon" aria-hidden="true">i</span>Game guide</dt><dd>Open this guide.</dd></div>
+          <div><dt><span class="guide-toolbar-icon" aria-hidden="true"><span class="toolbar-pixel gear"></span></span>Edit touch controls</dt><dd>Move the D-pad and buttons.</dd></div>
+          <div><dt><span class="guide-toolbar-icon" aria-hidden="true"><span class="toolbar-pixel reset-arrow"></span></span>Reset practice</dt><dd>Start a fresh solo round.</dd></div>
+          <div><dt><span class="guide-toolbar-icon" aria-hidden="true"><span class="toolbar-pixel exit-door"></span></span>Leave game</dt><dd>Open the session recap.</dd></div>
+          <div><dt><span class="guide-toolbar-icon" aria-hidden="true"><span class="toolbar-pixel expand"></span></span>Enter fullscreen</dt><dd>Expand the game on supported devices.</dd></div>
+          <div><dt><span class="guide-toolbar-icon" aria-hidden="true"><span class="toolbar-pixel invite-friend"></span></span>Invite friend</dt><dd>Share the current game link.</dd></div>
+        </dl>
+      </div>
+      <div class="guide-content" id="guide-about" role="tabpanel" aria-labelledby="guide-about-tab" tabindex="0" hidden>
+        <dl class="guide-about-cards">
+          <div><dt>Matches</dt><dd>Two, three, or five players play free-for-all. Four or six play in pairs, with friendly fire on.</dd></div>
+          <div><dt>Scoring</dt><dd>Wins earn 10 points. Losses cost 5, down to zero. Draws leave scores as they are.</dd></div>
+          <div><dt>Session replays</dt><dd>Leave game to see standings and highlights. Pick a moment to share or download as a GIF.</dd></div>
+          <div><dt>Install the app</dt><dd>Choose Add to Home Screen from Chrome’s menu on Android or Safari’s Share menu on iPhone and iPad.</dd></div>
+        </dl>
       </div>
     </dialog>
     <footer>

@@ -4,11 +4,14 @@ class GameGuide {
   constructor(data, art, palettes, stages, onOpen) {
     const dialog = document.getElementById('game-guide');
     const button = document.getElementById('guide-open');
+    const tabs = Array.from(dialog.querySelectorAll('[role="tab"]'));
+    const playTab = tabs[0];
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const step = 1 / 60;
     const actionAt = .55;
     const length = 1.9;
     let loading, demos, rules, animation, startedAt;
+    let activeTab = playTab;
 
     function makeDemos(base) {
       rules = { ...base, map: base.map.map((row, r) => row.map((cell, c) => {
@@ -55,8 +58,12 @@ class GameGuide {
       demo.context.drawImage(demo.source, 40, 106, 200, 60, 0, 0, demo.canvas.width, demo.canvas.height);
     }
 
+    function showingDemos() {
+      return dialog.open && !document.hidden && activeTab === playTab;
+    }
+
     function frame(now) {
-      if (!dialog.open || document.hidden) return;
+      if (!showingDemos()) return;
       startedAt ??= now;
       const elapsed = reduceMotion.matches ? .78 : (now - startedAt) / 1000 % length;
       for (const demo of demos) paint(demo, elapsed);
@@ -64,32 +71,65 @@ class GameGuide {
     }
 
     async function start() {
-      if (!dialog.open || document.hidden) return;
+      if (!showingDemos()) return;
       loading ??= fetch('/game/rules.json').then(response => {
         if (!response.ok) throw new Error('Demonstrations unavailable');
         return response.json();
       }).then(makeDemos).catch(() => { loading = null; return []; });
       demos = await loading;
-      if (!dialog.open || document.hidden || !demos.length) return;
-      cancelAnimationFrame(animation);
-      startedAt = undefined;
+      if (!showingDemos() || !demos.length) return;
+      stop();
       animation = requestAnimationFrame(frame);
     }
+
+    function stop() {
+      cancelAnimationFrame(animation);
+      startedAt = undefined;
+    }
+
+    function selectTab(tab) {
+      activeTab = tab;
+      for (const option of tabs) {
+        const selected = option === tab;
+        option.setAttribute('aria-selected', String(selected));
+        option.tabIndex = selected ? 0 : -1;
+        document.getElementById(option.getAttribute('aria-controls')).hidden = !selected;
+      }
+      dialog.scrollTop = 0;
+      if (tab === playTab) start();
+      else stop();
+    }
+
+    tabs.forEach((tab, index) => {
+      tab.onclick = () => selectTab(tab);
+      tab.addEventListener('keydown', event => {
+        const target = {
+          ArrowLeft: (index + tabs.length - 1) % tabs.length,
+          ArrowRight: (index + 1) % tabs.length,
+          Home: 0,
+          End: tabs.length - 1,
+        }[event.key];
+        if (target === undefined) return;
+        event.preventDefault();
+        selectTab(tabs[target]);
+        tabs[target].focus();
+      });
+    });
 
     button.onclick = () => {
       onOpen();
       dialog.showModal();
-      start();
+      selectTab(playTab);
     };
-    dialog.addEventListener('close', () => cancelAnimationFrame(animation));
+    dialog.addEventListener('close', stop);
     dialog.addEventListener('click', event => {
       if (event.target !== dialog) return;
       const { left, top, right, bottom } = dialog.getBoundingClientRect();
       if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) dialog.close();
     });
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) cancelAnimationFrame(animation);
-      else if (dialog.open) start();
+      if (document.hidden) stop();
+      else start();
     });
   }
 }

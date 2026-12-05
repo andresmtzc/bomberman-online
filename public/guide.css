@@ -25,6 +25,11 @@
   box-shadow: 0 0 0 3px #201d12, 0 8px 28px #0c0d09;
 }
 #game-guide::backdrop, #invite-fallback::backdrop { background: #080a07be; }
+#game-guide {
+  --guide-top: clamp(8px, 4dvh, 36px);
+  margin: var(--guide-top) auto auto;
+  max-height: calc(100dvh - 2 * var(--guide-top));
+}
 #invite-fallback { width: min(420px, calc(100% - 22px)); }
 .invite-link { display: grid; gap: 7px; padding: 14px; font-size: 13px; }
 #invite-url { min-width: 0; width: 100%; font-size: 16px; }
@@ -41,6 +46,16 @@
 }
 .guide-heading h2, .guide-demos h3 { margin: 0; color: #ffe493; font: 12px/1.5 'Press Start 2P', monospace; }
 .guide-heading button { width: 35px; height: 32px; padding: 0; font-size: 21px; line-height: 1; }
+.guide-header { position: sticky; top: 0; z-index: 1; background: #191d13; }
+.guide-header .guide-heading { position: static; }
+.guide-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 6px 14px 0; }
+.guide-tabs button {
+  min-height: 36px;
+  padding: 6px;
+  font: clamp(8px, 2vw, 11px)/1.4 'Press Start 2P', monospace;
+  overflow-wrap: anywhere;
+}
+.guide-tabs button[aria-selected="true"] { color: #211c12; background: #e2ce80; border-color: #ffe493; }
 .guide-content { padding: 0 14px 12px; font-size: 13px; line-height: 1.45; }
 .guide-content p { margin: 10px 0; }
 .guide-pickups, .guide-demos { display: grid; gap: 8px; margin: 12px 0; }
@@ -59,6 +74,29 @@
 .guide-demos canvas { aspect-ratio: 10/3; margin-top: 7px; background: #193517; }
 .guide-demos p { margin: 7px 0 0; }
 .guide-demos kbd { white-space: nowrap; }
+.guide-section-title { margin: 12px 0 7px; color: #ffe493; font: 10px/1.5 'Press Start 2P', monospace; }
+.guide-toolbar, .guide-about-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 9px;
+  margin: 0;
+}
+.guide-toolbar > div, .guide-about-cards > div { min-width: 0; padding: 7px; border: 1px solid #4a4930; background: #202417; }
+.guide-toolbar dt { display: flex; align-items: center; gap: 5px; line-height: 1.25; overflow-wrap: anywhere; }
+.guide-toolbar dd, .guide-about-cards dd { margin: 4px 0 0; }
+.guide-toolbar { font-size: 11px; }
+.guide-toolbar-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 21px;
+  height: 21px;
+  border: 1px solid var(--trim);
+  background: var(--panel);
+  color: #edd586;
+  font: 9px 'Press Start 2P', monospace;
+}
+.guide-about-cards { margin: 10px 0 0; }
+.guide-about-cards dt { color: #ffe493; font-weight: 700; }
 
 @media (orientation: portrait) and (max-width: 560px) {
   .guide-pickups { gap: 4px; }
@@ -67,6 +105,7 @@
   .guide-demos { grid-template-columns: 1fr; }
   .guide-demos canvas { max-width: 330px; }
   .guide-content { padding-inline: 10px; }
+  .guide-about-cards { grid-template-columns: 1fr; }
 }
 
 @media (pointer: coarse) and (orientation: landscape) {

@@ -32,14 +32,31 @@ Launch it from your Home Screen to play without the browser address bar. The gam
 
 [![A six-player round in Normal Zone with the timer, player HUD, and Invite friend button](docs/media/guide/live-game.png)](https://bm.upsidesmile.com/)
 
-- <img src="docs/media/guide/invite-friend.png" width="24" height="24" alt="Invite icon"> **Invite friend.** Tap the person-plus icon in the game toolbar to share the current game link. The button can also copy the link.
-- **In-game guide.** Tap **i** for the item effects, match basics, and animated demos of Kick, Punch, and Throw.
+- **In-game guide.** Open **How to play** for controls, pickups, and animated demos. Switch to **About** for match formats, scoring, replays, and installation.
 - **Kids Mode cheat code.** On mobile, tap **B → A → B → A → B → B → B** during solo practice or the pre-match countdown. **B** counts even while Punch is locked. The heart icon switches to **∞** and a short jingle confirms activation when sound effects are on. You get unlimited hearts and survive falling blocks. Nobody gains or loses points in a round with Kids Mode active.
 - **Custom mobile controls.** Tap the gear, drag the **D-pad**, **A**, and **B** into place, then tap **Done**. Portrait and landscape layouts save separately in your browser.
 - **Browser profiles and tab handoff.** Your name and score carry over in the same browser. New profiles get an editable architect nickname. Extra tabs spectate. Select **Play in this tab** to move your player to that tab.
 - **Match formats and scoring.** Two, three, and five players play free-for-all. Four players play **2v2** and six play **2v2v2**, with randomly assigned teams and friendly fire on. Winners earn **10 points**, losses cost **5 points**, and draws leave scores unchanged.
 
-![The in-game guide showing controls, pickups, and the Kick, Punch, and Throw demos](docs/media/guide/in-game-guide.png)
+### Buttons
+
+| Button | Action |
+| --- | --- |
+| <img src="docs/media/guide/sound.png" width="24" alt=""> **Sound effects** | Toggle sound effects. |
+| <img src="docs/media/guide/music.png" width="24" alt=""> **Music** | Toggle stage music. |
+| <img src="docs/media/guide/info.png" width="24" alt=""> **Game guide** | Open the How to play and About tabs. |
+| <img src="docs/media/guide/edit-controls.png" width="24" alt=""> **Edit touch controls** | Move the D-pad and A/B buttons. |
+| <img src="docs/media/guide/reset-practice.png" width="24" alt=""> **Reset practice** | Start a fresh solo round. |
+| <img src="docs/media/guide/leave-game.png" width="24" alt=""> **Leave game** | Open the session recap. |
+| <img src="docs/media/guide/fullscreen.png" width="24" alt=""> **Fullscreen** | Expand the game to fill the screen. |
+| <img src="docs/media/guide/invite-friend.png" width="24" alt=""> **Invite friend** | Share or copy the current game link. |
+| <img src="docs/media/guide/dpad.png" width="24" alt=""> **D-pad** | Move on a touch screen. |
+| <img src="docs/media/guide/plant.png" width="24" alt=""> **A** | Plant a bomb or throw it with the Power Glove. |
+| <img src="docs/media/guide/punch-control.png" width="24" alt=""> **B** | Punch an adjacent bomb with the Punch pickup. |
+
+| How to play | About |
+| --- | --- |
+| [![How to play tab](docs/media/guide/in-game-guide.png)](docs/media/guide/in-game-guide.png) | [![About tab](docs/media/guide/guide-about.png)](docs/media/guide/guide-about.png) |
 
 ## Localization
 

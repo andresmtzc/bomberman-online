@@ -22,6 +22,25 @@ Start a new game|Iniciar una partida|Iniciar uma partida|新しい対戦を始�
 Sound effects|Efectos de sonido|Efeitos sonoros|効果音|효과음
 Music|Música|Música|音楽|음악
 How to play|Cómo jugar|Como jogar|遊び方|게임 방법
+Game guide|Guía del juego|Guia do jogo|ゲームガイド|게임 가이드
+About|Acerca de|Sobre|ゲームについて|게임 소개
+Toolbar|Barra de botones|Barra de botões|ツールバー|도구 모음
+Toggle sound effects.|Activa o silencia los efectos.|Ligue ou desligue os efeitos sonoros.|効果音を切り替えます。|효과음을 켜거나 꺼요.
+Toggle stage music.|Activa o silencia la música.|Ligue ou desligue a música da fase.|ステージの音楽を切り替えます。|스테이지 음악을 켜거나 꺼요.
+Open this guide.|Abre esta guía.|Abra este guia.|このガイドを開きます。|이 가이드를 열어요.
+Move the D-pad and buttons.|Mueve la cruceta y los botones.|Mova o direcional e os botões.|十字キーとボタンの位置を変えます。|방향 패드와 버튼을 옮겨요.
+Start a fresh solo round.|Empieza una ronda de práctica.|Comece um novo treino solo.|ソロ練習を最初からやり直します。|새 솔로 연습을 시작해요.
+Open the session recap.|Abre el resumen de la sesión.|Abra o resumo da sessão.|セッション結果を開きます。|세션 요약을 열어요.
+Expand the game on supported devices.|Amplía el juego en dispositivos compatibles.|Amplie o jogo em dispositivos compatíveis.|対応端末で全画面表示にします。|지원되는 기기에서 전체 화면을 사용해요.
+Share the current game link.|Comparte el enlace de la partida.|Compartilhe o link da partida atual.|プレイ中の対戦リンクを共有します。|현재 게임 링크를 공유해요.
+Matches|Partidas|Partidas|対戦形式|경기 방식
+Two, three, or five players play free-for-all. Four or six play in pairs, with friendly fire on.|Con dos, tres o cinco se juega todos contra todos. Con cuatro o seis, se juega en parejas con fuego amigo.|Com dois, três ou cinco, é cada um por si. Com quatro ou seis, jogue em duplas com fogo amigo.|2・3・5人では個人戦。4・6人では2人組のチーム戦で、味方の爆風でもダメージを受けます。|2명, 3명, 5명은 개인전이에요. 4명, 6명은 2인 팀으로 플레이하며 아군도 공격에 맞을 수 있어요.
+Scoring|Puntos|Pontuação|スコア|점수
+Wins earn 10 points. Losses cost 5, down to zero. Draws leave scores as they are.|Ganar da 10 puntos. Perder resta 5, hasta un mínimo de cero. Los empates no cambian el puntaje.|Vencer rende 10 pontos. Perder custa 5, até o mínimo de zero. Empates mantêm a pontuação.|勝つと10点、負けると5点減ります。最低は0点です。引き分けでは変わりません。|승리하면 10점을 얻고 패배하면 5점을 잃어요. 최저 점수는 0점이고 무승부는 점수가 그대로예요.
+Session replays|Repeticiones de la sesión|Replays da sessão|セッションのリプレイ|세션 리플레이
+Leave game to see standings and highlights. Pick a moment to share or download as a GIF.|Sal de la partida para ver la clasificación y los momentos destacados. Elige uno para compartirlo o descargarlo como GIF.|Saia da partida para ver a classificação e os destaques. Escolha um momento para compartilhar ou baixar como GIF.|対戦から退出すると順位とハイライトを見られます。好きな場面を共有したりGIFで保存したりできます。|게임을 나가면 순위표와 하이라이트를 볼 수 있어요. 장면을 골라 공유하거나 GIF로 저장하세요.
+Install the app|Instalar la app|Instalar o app|アプリのインストール|앱 설치
+Choose Add to Home Screen from Chrome’s menu on Android or Safari’s Share menu on iPhone and iPad.|Elige Añadir a la pantalla de inicio en el menú de Chrome en Android o en Compartir de Safari en iPhone y iPad.|Escolha Adicionar à tela inicial no menu do Chrome no Android ou no menu Compartilhar do Safari no iPhone e iPad.|AndroidではChromeのメニューから、iPhone・iPadではSafariの共有メニューから「ホーム画面に追加」を選びます。|Android에서는 Chrome 메뉴, iPhone과 iPad에서는 Safari 공유 메뉴에서 홈 화면에 추가를 선택하세요.
 Edit touch controls|Editar controles táctiles|Editar controles por toque|タッチ操作を編集|터치 조작 편집
 Reset practice|Reiniciar práctica|Reiniciar treino|練習をやり直す|연습 다시 시작
 Leave game|Salir de la partida|Sair da partida|対戦から退出|게임 나가기
