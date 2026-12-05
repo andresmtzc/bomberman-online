@@ -21,6 +21,13 @@ Dedicated to my beautiful Nina
 
 [![Bomberman Online gameplay](https://bm.upsidesmile.com/normal-zone.gif)](https://bm.upsidesmile.com/)
 
+## Install on your phone
+
+- **Android (Chrome).** Open the game, tap **⋮ → Add to Home screen → Install app**, then confirm.
+- **iPhone or iPad (Safari).** Open the game, tap **Share → Add to Home Screen**, turn on **Open as Web App**, then tap **Add**.
+
+Launch it from your Home Screen to play without the browser address bar. The game still needs an internet connection. [Open Bomberman Online](https://bm.upsidesmile.com)
+
 ## Live game
 
 - **Kids Mode cheat code.** On mobile, tap **B → A → B → A → B → B → B** during solo practice or the pre-match countdown. **B** counts even while Punch is locked. The heart icon switches to **∞** and a short jingle confirms activation when sound effects are on. You get unlimited hearts and survive falling blocks. Nobody gains or loses points in a round with Kids Mode active.
