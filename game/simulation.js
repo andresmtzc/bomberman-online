@@ -10,6 +10,7 @@
   const BLAST_STUN = 1.15, HEAD_STUN = .25, HOP_TIME = .12;
   const AIR_ARC_TIME = .36, THROW_HOP_REFUND = .05;
   const SPEED = 74, BODY = 5, CORNER = 11, SLIDE = 142;
+  const INTERIOR_CORNER = 16;
   const MOVE_FUSE_GRACE = .15, KICK_STOP_SECONDS = .2;
   const SLIDE_RATE = SLIDE / T;
   const BUSH_BURNING = 3, BUSH_CLEAR = .4;
@@ -626,10 +627,16 @@
 
   function assist(game, p, dx, dy, step) {
     const orth = dx ? p.y : p.x, i = Math.floor(orth / T), lead = BODY + 1.5;
+    // Give interior permanent blocks more room for rounding than other obstacles.
+    const reach = BODY - .025 + step;
+    const [c, r] = tile(p.x + dx * reach, p.y + dy * reach);
+    const interiorBlock = c > 1 && c < game.map[0].length - 2 &&
+      r > 0 && r < game.map.length - 1 && game.map[r][c] === 1;
+    const limit = interiorBlock ? INTERIOR_CORNER : CORNER;
     const lanes = [i, i - 1, i + 1].map(n => (n + .5) * T).sort((a, b) => Math.abs(a - orth) - Math.abs(b - orth));
     for (const lane of lanes) {
       const shift = lane - orth;
-      if (Math.abs(shift) < .001 || Math.abs(shift) > CORNER) continue;
+      if (Math.abs(shift) < .001 || Math.abs(shift) > limit) continue;
       const ahead = dx ? canEnter(game, p, p.x + dx * lead, lane) : canEnter(game, p, lane, p.y + dy * lead);
       if (!ahead) continue;
       const offset = Math.sign(shift) * Math.min(Math.abs(shift), step * 1.35);

@@ -17,6 +17,36 @@ function freshBattle(count = 2) {
   return game;
 }
 
+test('desktop and touch round the same rock while centered hits and bushes still block', () => {
+  function setup(y, obstacle = 1) {
+    const game = Sim.createGame(rules);
+    const player = Sim.addPlayer(game, 1);
+    for (let row = 4; row <= 6; row++) game.map[row].fill(0, 3, 8);
+    game.map[5][5] = obstacle;
+    Object.assign(player, { x: 95, y });
+    return { game, player };
+  }
+  const desktop = setup(105);
+  const touch = setup(105);
+  touch.player.touchAssist = true;
+  const predicted = { ...desktop.player };
+  for (let i = 0; i < 24; i++) {
+    Sim.predictMove(desktop.game, predicted, 'right', step);
+    Sim.tick(desktop.game, rules, step, {1: 'right'});
+    Sim.tick(touch.game, rules, step, {1: 'right'});
+    const { x, y } = desktop.player;
+    assert.ok(Sim.canEnter(desktop.game, desktop.player, x, y));
+    assert.deepEqual([predicted.x, predicted.y], [x, y]);
+    assert.deepEqual([touch.player.x, touch.player.y], [x, y]);
+  }
+  assert.ok(desktop.player.x > 110 && desktop.player.y < 100, 'rounds into the clear lane');
+  for (const blocked of [setup(110), setup(105, 2)]) {
+    const initial = [blocked.player.x, blocked.player.y];
+    frames(blocked.game, 24, {1: 'right'});
+    assert.deepEqual([blocked.player.x, blocked.player.y], initial);
+  }
+});
+
 test('rush starts two minutes after play begins and follows the full clockwise spiral at 450 ms intervals', () => {
   const game = freshBattle();
   const initialMap = structuredClone(game.map);

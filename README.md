@@ -113,6 +113,8 @@ Walking speed is `74 + 11 × (speed level − 1)` pixels per second. Divide by 2
 | 7 | 140 | 7.00 | 143 ms |
 | 8 | 151 | 7.55 | 132 ms |
 
+Desktop and mobile use the same corner assist. When a graze blocks forward movement, your bomber can slide sideways toward a clear lane whose center is within **16 pixels** at interior permanent blocks or **11 pixels** at other obstacles. The sideways step is capped at **1.35 times** your normal movement step. A head-on hit against a rock still stops you.
+
 ### Bomb fuses
 
 - **Plant.** The starting fuse is **2,500 ms**. The bomb stores your flame range at the moment you plant it.
