@@ -48,6 +48,8 @@ While watching a round or heart-loss highlight, select **Share replay**. Use **C
 
 ![Share replay panel with a clip link and the Copy link and Send buttons](docs/media/guide/share-replay.png)
 
+Select **GIF**, then **Save GIF**, to download a silent crop of the action you’re watching.
+
 ## Bombers
 
 ![All eight bomber colors doing their victory dance](docs/media/bombers.gif)
