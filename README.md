@@ -40,19 +40,19 @@ Launch it from your Home Screen to play without the browser address bar. The gam
 
 Click **Leave Game** to see the session standings and replays. Use the date-and-time arrows to revisit sessions played in the same browser. Six players can be in the arena at once, and the standings include everyone who played a round in that session as players came and went.
 
+![Session recap with dated history, round controls, and standings](docs/media/guide/session-recap.png)
+
 The reel plays at **1.25×** with stage music and sound effects. Each win shows the last eight seconds of play and the celebration. Earlier heart losses get up to two seconds of footage on either side, and overlapping highlights play together.
 
-Use **Share replay** to send a link that opens on the selected round or heart-loss highlight. Anyone with the link can watch the shared session or hit **Play now** to join the game.
+While watching a round or heart-loss highlight, select **Share replay**. Use **Copy link** or **Send** to share the moment you’re watching. Anyone with the link can watch the shared session or hit **Play now** to join the game.
+
+![Share replay panel with a clip link and the Copy link and Send buttons](docs/media/guide/share-replay.png)
 
 ## Bombers
 
 ![All eight bomber colors doing their victory dance](docs/media/bombers.gif)
 
 White, black, green, blue, yellow, red, purple, and orange. Colors shuffle between rounds. With four or six players, you play in pairs and teammates share a color. Friendly fire is on, and the last team standing wins.
-
-### Sprite animations
-
-![White bomber walking left, right, up, and down, throwing a bomb, and punching a bomb](docs/media/bomber-sprite-animations.gif)
 
 ## Power-ups
 
@@ -66,11 +66,14 @@ White, black, green, blue, yellow, red, purple, and orange. Colors shuffle betwe
 | ![](docs/media/in-game-pickups/power-glove.png) | Power Glove | Press **Space** while standing on a bomb you just planted to throw it six tiles. |
 | ![Purple star Top Up pickup](docs/media/in-game-pickups/top-up.png) | Top Up | Sets bomb capacity, blast range, and speed to 8 and unlocks Kick, Punch, and Throw. |
 
-### Throw and punch
+### In-game demos
 
-| Glove throw | Punch |
-| --- | --- |
-| ![The white bomber throws a bomb over the arena](docs/media/throw.gif) | ![The yellow bomber punches a bomb toward another bomber](docs/media/punch.gif) |
+These are the same three demos under **i** in the game.
+
+| Kick | Punch | Throw |
+| --- | --- | --- |
+| ![A bomber walks into a bomb and kicks it down the lane](docs/media/guide/kick.gif) | ![A bomber punches an adjacent bomb](docs/media/guide/punch.gif) | ![A bomber throws the bomb they are standing on](docs/media/guide/throw.gif) |
+| Walk into a bomb with room to roll. | Face an adjacent bomb. Press **Z**, **X**, **C**, or **B** on mobile. | Stand on your planted bomb. Press **Space** or **A** again to throw. |
 
 A blocked landing can send the bomb farther. If it comes down on a bomber's head, they're briefly dizzy and keep their hearts.
 
