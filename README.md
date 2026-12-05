@@ -21,6 +21,13 @@ Dedicated to my beautiful Nina
 
 [![Bomberman Online gameplay](https://bm.upsidesmile.com/normal-zone.gif)](https://bm.upsidesmile.com/)
 
+## Live game
+
+- **Kids Mode cheat code.** On mobile, tap **B → A → B → A → B → B → B** during solo practice or the pre-match countdown. **B** counts even while Punch is locked. The heart icon switches to **∞** and a short jingle confirms activation when sound effects are on. You get unlimited hearts and survive falling blocks. Nobody gains or loses points in a round with Kids Mode active.
+- **Custom mobile controls.** Tap the gear, drag **A** and **B** into place, then tap **Done**. Portrait and landscape layouts save separately in your browser.
+- **Browser profiles and tab handoff.** Your name and score carry over in the same browser. New profiles get an editable architect nickname. Extra tabs spectate. Select **Play in this tab** to move your player to that tab.
+- **Match formats and scoring.** Two, three, and five players play free-for-all. Four players play **2v2** and six play **2v2v2**, with randomly assigned teams and friendly fire on. Winners earn **10 points**, losses cost **5 points**, and draws leave scores unchanged.
+
 ## Bombers
 
 ![All eight bomber colors doing their victory dance](docs/media/bombers.gif)
@@ -79,7 +86,7 @@ In multiplayer and solo practice, permanent blocks fall to shrink the arena as t
 - **2:02 into play** — The first block lands at the bottom-left. The drops climb the left edge and spiral clockwise toward the center, skipping existing permanent blocks.
 - **Every 450 ms after the first impact** — Another block lands. A pixel shadow marks each tile **850 ms before impact**, and the block starts falling **610 ms before impact**.
 
-Any bomber whose center is on the tile at impact is knocked out immediately, even at full health or during hit protection. The block crushes breakables, pickups, and ground bombs on that tile and stays there for the rest of the round.
+A bomber whose center is on the tile at impact is knocked out immediately, even at full health or during hit protection. In the live game, bombers with Kids Mode enabled survive the impact. The block crushes breakables, pickups, and ground bombs on that tile and stays there for the rest of the round.
 
 ![Ten falling blocks close off the left side of the arena](docs/media/hurry-up.gif)
 
@@ -130,6 +137,6 @@ For a throw without a chain reaction, `fuse at landing = max(0, fuse at release 
 ### Damage and knockouts
 
 - A bomber starts with **3 hearts**. Flames can deal damage for **360 ms** and remain visible for **570 ms**. A hit costs **1 heart** and, if you survive, stuns you for **1,150 ms**. You then get **830 ms** of mobile hit protection, for **1,980 ms** of total protection from the hit.
-- A thrown or punched bomb landing on your head stuns you for **250 ms** and costs **0 hearts**. A falling [Hurry Up block](#hurry-up) knocks you out on impact.
+- A thrown or punched bomb landing on your head stuns you for **250 ms** and costs **0 hearts**. A falling [Hurry Up block](#hurry-up) knocks you out on impact unless Kids Mode is active.
 - A breakable block clears after **400 ms**. If it held a pickup, the pickup appears **570 ms** after the blast. An exposed pickup burns and stops that blast from reaching tiles behind it.
 - A knockout drops the smallest of **6**, the number of earned upgrades, and the number of eligible landing tiles. Drops prefer clear tiles **2–3 steps away**, then adjacent clear tiles. The first drop launches **150 ms** after the knockout, each successive drop starts **24 ms** later, and each takes **550 ms** to land.
