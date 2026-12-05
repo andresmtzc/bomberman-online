@@ -118,6 +118,30 @@ test('earlier heart losses keep short windows and merge overlapping footage into
   assert.ok(timeline.validStarts.has(3_000));
   assert.equal(timeline.shareStart(27_200), 25_000, 'a nearby heart loss can also be shared during the finish');
   assert.equal(timeline.shareStart(33_000), 17_000, 'sharing the celebration starts with the finish');
-  assert.deepEqual(timeline.exportWindow(5_050), { start: 3_000, end: 7_000, x: 40, y: 20 });
-  assert.deepEqual(timeline.exportWindow(33_000), { start: 30_000, end: 34_000, x: 180, y: 20 });
+  assert.deepEqual(timeline.exportWindow(5_050), {
+    start: 3_000, end: 7_000, bounds: { left: -4, top: -28, right: 84, bottom: 58 },
+  });
+  assert.deepEqual(timeline.exportWindow(33_000), {
+    start: 30_000, end: 34_000, bounds: { left: 4, top: -28, right: 216, bottom: 58 },
+  });
+});
+
+test('the GIF crop includes every player at their farthest positions during the clip', () => {
+  const timeline = createTimeline({
+    startsAtMs: 0, winnerAtMs: 5_000, celebrationMs: 4_000,
+    checkpoint: { atMs: 0, world: { time: 0, players: [
+      { id: 1, x: 160, y: 130, life: 3 }, { id: 2, x: 210, y: 130, life: 1 },
+      { id: 3, x: 260, y: 130, life: 2 }, { id: 4, x: 410, y: 250, life: 0, stun: 0 },
+    ] } },
+    frames: [
+      { atMs: 4_100, changes: { time: 4.1 }, removed: [], players: [
+        { id: 1, x: 60, y: 80 }, { id: 2, x: 190, y: 230 }, { id: 3, x: 360, y: 140 },
+      ] },
+      { atMs: 5_000, changes: { time: 5, result: 'winner', winner: 1 },
+        removed: [2, 3], players: [{ id: 1, x: 200, y: 130 }] },
+    ],
+  });
+  assert.deepEqual(timeline.exportWindow(5_500), {
+    start: 3_000, end: 7_000, bounds: { left: 24, top: 32, right: 396, bottom: 268 },
+  });
 });

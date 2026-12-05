@@ -43,7 +43,7 @@ test('touch rounds interior rocks from farther away while prediction matches the
   }
 });
 
-test('a touch participant caps only speed for everyone in the round', () => {
+test('touch rounds preserve eight visible Skates levels and scale movement for everyone', () => {
   for (const hasTouch of [false, true]) {
     const game = Sim.createGame(rules);
     Sim.addPlayer(game, 1);
@@ -51,15 +51,43 @@ test('a touch participant caps only speed for everyone in the round', () => {
     frames(game, 600);
     const [desktop, other] = game.players;
     other.touchAssist = !hasTouch; // A device change applies to the next round.
-    const c = Math.floor(desktop.x / Sim.TILE_SIZE), r = Math.floor(desktop.y / Sim.TILE_SIZE);
-    desktop.speed = 6;
-    game.loot.push({ c, r, item: 3, visibleAt: 0 });
-    frames(game, 1);
-    assert.equal(desktop.speed, hasTouch ? 6 : 7);
+    const [c, r] = [6, 5];
+    game.map[r].fill(0, c - 1, c + 3);
+    const x = (c + .5) * Sim.TILE_SIZE, y = (r + .5) * Sim.TILE_SIZE;
+    Object.assign(desktop, { x, y });
+    for (let level = 1; level <= 8; level++) {
+      assert.equal(desktop.speed, level);
+      const predicted = Sim.predictMove(game, { ...desktop }, 'right', step);
+      frames(game, 1, { [desktop.id]: 'right' });
+      assert.equal(desktop.x, predicted.x);
+      const expectedSpeed = 74 + (level - 1) * (hasTouch ? 55 / 7 : 11);
+      assert.ok(Math.abs((desktop.x - x) / step - expectedSpeed) < 1e-9);
+      desktop.x = x;
+      game.loot.push({ c, r, item: 3, visibleAt: 0 });
+      frames(game, 1);
+    }
+    assert.equal(desktop.speed, 8);
+    Object.assign(desktop, { speed: 2 });
     game.loot.push({ c, r, item: 2, maxPower: true, visibleAt: 0 });
     frames(game, 1);
-    assert.deepEqual([desktop.speed, desktop.capacity, desktop.range], [hasTouch ? 6 : 8, 8, 8]);
+    assert.deepEqual([desktop.speed, desktop.capacity, desktop.range], [8, 8, 8]);
+    Object.assign(other, { x, y, speed: 8 });
+    const predictedOther = Sim.predictMove(game, { ...other }, 'right', step);
+    const predictedDesktop = Sim.predictMove(game, { ...desktop }, 'right', step);
+    assert.equal(predictedOther.x, predictedDesktop.x);
   }
+});
+
+test('touch practice uses the same eight-level Skates curve', () => {
+  const game = Sim.createGame(rules);
+  const player = Sim.addPlayer(game, 1);
+  Object.assign(player, { x: 130, y: 110, touchAssist: true, speed: 7 });
+  game.map[5].fill(0, 5, 9);
+  game.loot.push({ c: 6, r: 5, item: 3, visibleAt: 0 });
+  frames(game, 1);
+  assert.equal(player.speed, 8);
+  frames(game, 1, { [player.id]: 'right' });
+  assert.ok(Math.abs((player.x - 130) / step - 129) < 1e-9);
 });
 
 test('Kids Mode keeps the last heart and moves the bomber off a falling block', () => {

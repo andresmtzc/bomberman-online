@@ -9,7 +9,7 @@
   const T = 20, FUSE = 2.5, FLAME = .57, ACTIVE = .36;
   const BLAST_STUN = 1.15, HEAD_STUN = .25, HOP_TIME = .12;
   const AIR_ARC_TIME = .36, THROW_HOP_REFUND = .05;
-  const SPEED = 74, BODY = 5, CORNER = 11, SLIDE = 142;
+  const SPEED = 74, SKATE_BOOST = 11, BODY = 5, CORNER = 11, SLIDE = 142;
   const INTERIOR_CORNER = 16, TOUCH_INTERIOR_CORNER = 18;
   const TOUCH_ROUND_SPEED_LIMIT = 6;
   const MOVE_FUSE_GRACE = .15, KICK_STOP_SECONDS = .2;
@@ -611,9 +611,19 @@
     return target && { bomb: b, slide: target };
   }
 
+  function movementSpeed(game, player) {
+    const maxLevel = ITEM[3].max;
+    const limit = game.speedLimit ?? (game.mode === 'practice' && player.touchAssist
+      ? TOUCH_ROUND_SPEED_LIMIT : maxLevel);
+    // Everyone collects the same levels. A touch round spreads the old
+    // level-six speed over the full upgrade curve.
+    const boost = SKATE_BOOST * (limit - 1) / (maxLevel - 1);
+    return SPEED + (player.speed - 1) * boost;
+  }
+
   function predictKick(game, p, dir) {
     if (!p?.kick || !canAct(game, p) || !Object.hasOwn(DIR, dir)) return null;
-    const [dx, dy] = DIR[dir], step = (SPEED + (p.speed - 1) * 11) / 60;
+    const [dx, dy] = DIR[dir], step = movementSpeed(game, p) / 60;
     if (canEnter(game, p, p.x + dx * step, p.y + dy * step)) return null;
     return kickTarget(game, p, dx, dy, step);
   }
@@ -662,7 +672,7 @@
     if (!p.walking) { p.walk = 0; return; }
     if (p.action && p.dir !== dir) p.action = null;
     p.dir = dir;
-    const [dx, dy] = DIR[dir], step = (SPEED + (p.speed - 1) * 11) * dt;
+    const [dx, dy] = DIR[dir], step = movementSpeed(game, p) * dt;
     const x = p.x + dx * step, y = p.y + dy * step;
     if (canEnter(game, p, x, y)) { p.x = x; p.y = y; p.moving = true; }
     else if (!kickAhead(game, p, dx, dy, step, authoritative)) assist(game, p, dx, dy, step);
@@ -806,15 +816,12 @@
     const idx = game.loot.findIndex(item => item.c === c && item.r === r && item.visibleAt <= game.time);
     if (idx < 0) return;
     const pickup = game.loot.splice(idx, 1)[0];
-    const speedLimit = game.speedLimit ?? (game.mode === 'practice' && p.touchAssist
-      ? TOUCH_ROUND_SPEED_LIMIT : ITEM[3].max);
     let text;
     if (pickup.maxPower) {
-      for (const { key, max } of Object.values(ITEM)) p[key] = key === 'speed' ? speedLimit : max;
+      for (const { key, max } of Object.values(ITEM)) p[key] = max;
       text = 'MAX power';
     } else {
-      const { key, max: itemLimit, name } = ITEM[pickup.item];
-      const max = key === 'speed' ? speedLimit : itemLimit;
+      const { key, max, name } = ITEM[pickup.item];
       text = p[key] >= max ? 'Upgrade maxed' : name;
       p[key] = Math.min(max, p[key] + 1);
     }

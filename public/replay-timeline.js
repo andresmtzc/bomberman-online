@@ -64,7 +64,30 @@
       return { world, celebration };
     }
 
-    return { duration, frameAt, soundCues, heartLosses };
+    function playerBounds(start, end) {
+      let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
+      function include(world) {
+        for (const { x, y, life, stun } of world.players) {
+          if ((!life && !(stun > world.time)) || !Number.isFinite(x) || !Number.isFinite(y)) continue;
+          // Include room for action sprites and the winner's jump.
+          left = Math.min(left, x - 36);
+          right = Math.max(right, x + 36);
+          top = Math.min(top, y - 48);
+          bottom = Math.max(bottom, y + 38);
+        }
+      }
+      include(frameAt(start).world);
+      include(frameAt(end).world);
+      // Interpolated movement is linear, so the extrema are at snapshots or clip boundaries.
+      const first = startsAtMs + start;
+      const last = Math.min(endsAtMs, startsAtMs + end);
+      for (const { atMs, world } of snapshots) {
+        if (atMs > first && atMs < last) include(world);
+      }
+      return Number.isFinite(left) ? { left, top, right, bottom } : null;
+    }
+
+    return { duration, frameAt, soundCues, heartLosses, playerBounds };
   }
 
   function createTimeline(replay) {
@@ -81,7 +104,7 @@
         at: segmentStart + offset, start: segmentStart + Math.max(0, offset - 2_000), playerId,
       }));
       duration += segment.duration;
-      return { frameAt: segment.frameAt, segmentStart, end: duration, highlight, hits };
+      return { frameAt: segment.frameAt, playerBounds: segment.playerBounds, segmentStart, end: duration, highlight, hits };
     });
 
     const segmentAt = elapsed => segments.find(segment => elapsed < segment.end) || segments.at(-1);
@@ -114,14 +137,9 @@
     function exportWindow(elapsed) {
       const { segment, hit } = momentAt(elapsed);
       const moment = hit?.at ?? (segment.highlight ? elapsed : segment.end - replay.celebrationMs);
-      const { world } = frameAt(moment);
-      const player = world.players.find(candidate => candidate.id === (hit?.playerId ?? world.winner));
-      const blast = world.fire?.at(-1)?.origins?.[0];
-      const target = player || (blast && { x: blast.c * 20 + 10, y: blast.r * 20 + 10 }) || world.players[0];
-      return {
-        start: Math.max(segment.segmentStart, moment - 2_000), end: Math.min(segment.end, moment + 2_000),
-        x: target?.x ?? 210, y: target?.y ?? 135,
-      };
+      const start = Math.max(segment.segmentStart, moment - 2_000);
+      const end = Math.min(segment.end, moment + 2_000);
+      return { start, end, bounds: segment.playerBounds(start - segment.segmentStart, end - segment.segmentStart) };
     }
 
     return { duration, frameAt, soundCues, validStarts, shareStart, exportWindow };

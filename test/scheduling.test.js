@@ -128,6 +128,9 @@ test('duplicate tabs spectate and can transfer the same scored player mid-round'
   second.send({ t: 'take-seat' });
   assert.equal(first.role.spectating, true);
   assert.equal(second.role.slot, 1);
+  first.input('right', 'bomb');
+  assert.equal(first.socket.readyState, 1, 'late binary input does not disconnect the old tab');
+  assert.equal(game.world.bombs.length, 0, 'late input cannot act on the transferred player');
   first.send({ t: 'leave-recap' });
   assert.match(first.recap, /^[a-f0-9]{48}$/);
   assert.notEqual(second.token, firstToken);
@@ -142,6 +145,10 @@ test('duplicate tabs spectate and can transfer the same scored player mid-round'
   assert.equal(game.world.players[0].name, '1234567890');
   assert.equal(other.states.at(-1).seats.length, 2);
   assert.equal(second.states.at(-1).seats.find(row => row[0] === second.role.slot)[3], 75);
+  first.send({ t: 'take-seat' });
+  assert.equal(first.role.slot, 1);
+  assert.equal(second.role.spectating, true);
+  assert.equal(game.world, priorWorld);
 });
 
 test('mobile can activate Kids Mode before play, and the whole round is unscored', () => {

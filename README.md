@@ -32,13 +32,13 @@ Launch it from your Home Screen to play without the browser address bar. The gam
 
 - **In-game guide.** Tap **i** for the item effects, match basics, and animated demos of Kick, Punch, and Throw.
 - **Kids Mode cheat code.** On mobile, tap **B → A → B → A → B → B → B** during solo practice or the pre-match countdown. **B** counts even while Punch is locked. The heart icon switches to **∞** and a short jingle confirms activation when sound effects are on. You get unlimited hearts and survive falling blocks. Nobody gains or loses points in a round with Kids Mode active.
-- **Custom mobile controls.** Tap the gear, drag **A** and **B** into place, then tap **Done**. Portrait and landscape layouts save separately in your browser. The GitHub build also lets you drag the D-pad’s resting position from the same gear menu. Tap **Done** to save it for the current orientation.
+- **Custom mobile controls.** Tap the gear, drag the **D-pad**, **A**, and **B** into place, then tap **Done**. Portrait and landscape layouts save separately in your browser.
 - **Browser profiles and tab handoff.** Your name and score carry over in the same browser. New profiles get an editable architect nickname. Extra tabs spectate. Select **Play in this tab** to move your player to that tab.
 - **Match formats and scoring.** Two, three, and five players play free-for-all. Four players play **2v2** and six play **2v2v2**, with randomly assigned teams and friendly fire on. Winners earn **10 points**, losses cost **5 points**, and draws leave scores unchanged.
 
 ## Localization
 
-The GitHub build follows your browser’s language preferences in the game, guide, and replay screens. It supports **Español**, **Português**, **日本語**, and **한국어**, with English as the fallback.
+Language follows your browser’s preferences across the game, guide, and replay screens. It supports **Español**, **Português**, **日本語**, and **한국어**, with English as the fallback.
 
 ## Session replays
 
@@ -52,7 +52,7 @@ While watching a round or heart-loss highlight, select **Share replay**. Use **C
 
 ![Share replay panel with a clip link and the Copy link and Send buttons](docs/media/guide/share-replay.png)
 
-Select **GIF**, then **Save GIF**, to download a silent crop of the action you’re watching.
+From the Leave Game recap or a shared replay, select **GIF**, then **Save GIF**. The silent GIF uses one fixed crop that fits all active bombers across the clip.
 
 ## Bombers
 
@@ -134,12 +134,12 @@ These are the current values in the [game simulation](game/simulation.js). One t
 | --- | ---: | --- | ---: |
 | Bomb capacity | 2 | +1 active bomb | 8 |
 | Flame range | 2 | +1 tile in each cardinal direction | 8 |
-| Speed level | 1 | +11 game pixels per second | 6 with a touch player, 8 in all-desktop rounds |
+| Skates level | 1 | +11 px/s in all-desktop rounds, +55/7 px/s with a touch player | 8 |
 | Kick, punch, and glove | Locked | Unlocks the ability | 1 unlock each |
 
-In the GitHub build, the speed cap is set when the round starts. Top Up fills Skates to that round’s cap. A phone badge marks touch players in the HUD and reflects the controls used in each replay clip.
+At the start of a round, a touch player sets the slower speed curve for everyone. Level 8 then moves at **129 pixels per second**, the same as level 6 in an all-desktop round. Top Up fills Skates to level 8 in either case. A phone badge marks touch players in the HUD and reflects the controls used in each replay clip.
 
-Walking speed is `74 + 11 × (speed level − 1)` pixels per second. Divide by 20 for tiles per second, or use `20 ÷ speed` for seconds per tile on a clear lane.
+On a clear lane, movement speed is `74 + boost × (Skates level − 1)` pixels per second. The boost is **11** in all-desktop rounds and **55/7** in rounds with a touch player or in touch practice. The table shows the desktop curve. Divide by 20 for tiles per second or use `20 ÷ speed` for seconds per tile.
 
 | Speed level | Pixels per second | Tiles per second | Time per tile |
 | ---: | ---: | ---: | ---: |

@@ -451,6 +451,8 @@ function makeServer({ rejoinMs = REJOIN_MS, publicOrigin = process.env.PUBLIC_OR
       const now = performance.now();
       if (now - windowStart >= 1000) { count = 0; windowStart = now; }
       if (++count > 180) { socket.close(1008, 'Input rate exceeded'); return; }
+      // Input from the old tab can still be in flight when its seat transfers.
+      if (viewer && binary) return;
       let msg;
       if (binary && !seat?.wire) { socket.close(1003); return; }
       try { msg = binary ? Wire.decodeInput(raw) : JSON.parse(raw); } catch { socket.close(1008, 'Invalid packet'); return; }

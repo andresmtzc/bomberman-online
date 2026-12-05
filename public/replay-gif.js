@@ -2,8 +2,14 @@
 
 (() => {
   const workerUrl = new URL('replay-gif-worker.js', document.currentScript.src);
-  const width = 180, height = 120;
   const frameTime = 80;
+
+  function fitAxis(start, end, limit, minimum) {
+    const first = Math.max(0, Math.floor(start));
+    const last = Math.min(limit, Math.ceil(end));
+    const size = Math.max(minimum, last - first);
+    return [Math.max(0, Math.min(limit - size, Math.round((first + last - size) / 2))), size];
+  }
 
   async function createGif(timeline, elapsed, playbackRate, sprites, art, palettes, stages) {
     const capture = timeline.exportWindow(elapsed);
@@ -11,19 +17,22 @@
     scene.width = 420;
     scene.height = 270;
     const renderer = new ArenaRenderer(scene, sprites, art, palettes, { stages });
+    const bounds = capture.bounds ?? { left: 0, top: 0, right: scene.width, bottom: scene.height };
+    const [left, sourceWidth] = fitAxis(bounds.left, bounds.right, scene.width, 180);
+    const [top, sourceHeight] = fitAxis(bounds.top, bounds.bottom, scene.height, 120);
+    const scale = Math.min(1, 300 / sourceWidth, 200 / sourceHeight);
+    const width = Math.round(sourceWidth * scale), height = Math.round(sourceHeight * scale);
     const crop = document.createElement('canvas');
     crop.width = width;
     crop.height = height;
     const context = crop.getContext('2d', { alpha: false, willReadFrequently: true });
     context.imageSmoothingEnabled = false;
-    const left = Math.max(0, Math.min(scene.width - width, Math.round(capture.x - width / 2)));
-    const top = Math.max(0, Math.min(scene.height - height, Math.round(capture.y - height / 2 + 3)));
     const frames = [];
     for (let offset = capture.start; offset < capture.end; offset += frameTime * playbackRate) {
       const { world, celebration } = timeline.frameAt(offset);
       const winner = world.result ? world.players.find(player => player.id === world.winner) : null;
       renderer.draw(world, winner, celebration);
-      context.drawImage(scene, left, top, width, height, 0, 0, width, height);
+      context.drawImage(scene, left, top, sourceWidth, sourceHeight, 0, 0, width, height);
       frames.push(context.getImageData(0, 0, width, height).data.buffer);
       if (frames.length % 5 === 0) await new Promise(resolve => setTimeout(resolve, 0));
     }
