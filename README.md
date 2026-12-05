@@ -32,9 +32,13 @@ Launch it from your Home Screen to play without the browser address bar. The gam
 
 - **In-game guide.** Tap **i** for the item effects, match basics, and animated demos of Kick, Punch, and Throw.
 - **Kids Mode cheat code.** On mobile, tap **B → A → B → A → B → B → B** during solo practice or the pre-match countdown. **B** counts even while Punch is locked. The heart icon switches to **∞** and a short jingle confirms activation when sound effects are on. You get unlimited hearts and survive falling blocks. Nobody gains or loses points in a round with Kids Mode active.
-- **Custom mobile controls.** Tap the gear, drag **A** and **B** into place, then tap **Done**. Portrait and landscape layouts save separately in your browser.
+- **Custom mobile controls.** Tap the gear, drag **A** and **B** into place, then tap **Done**. Portrait and landscape layouts save separately in your browser. The GitHub build also lets you drag the D-pad’s resting position from the same gear menu. Tap **Done** to save it for the current orientation.
 - **Browser profiles and tab handoff.** Your name and score carry over in the same browser. New profiles get an editable architect nickname. Extra tabs spectate. Select **Play in this tab** to move your player to that tab.
 - **Match formats and scoring.** Two, three, and five players play free-for-all. Four players play **2v2** and six play **2v2v2**, with randomly assigned teams and friendly fire on. Winners earn **10 points**, losses cost **5 points**, and draws leave scores unchanged.
+
+## Localization
+
+The GitHub build follows your browser’s language preferences in the game, guide, and replay screens. It supports **Español**, **Português**, **日本語**, and **한국어**, with English as the fallback.
 
 ## Session replays
 
@@ -130,8 +134,10 @@ These are the current values in the [game simulation](game/simulation.js). One t
 | --- | ---: | --- | ---: |
 | Bomb capacity | 2 | +1 active bomb | 8 |
 | Flame range | 2 | +1 tile in each cardinal direction | 8 |
-| Speed level | 1 | +11 game pixels per second | 8 |
+| Speed level | 1 | +11 game pixels per second | 6 with a touch player, 8 in all-desktop rounds |
 | Kick, punch, and glove | Locked | Unlocks the ability | 1 unlock each |
+
+In the GitHub build, the speed cap is set when the round starts. Top Up fills Skates to that round’s cap. A phone badge marks touch players in the HUD and reflects the controls used in each replay clip.
 
 Walking speed is `74 + 11 × (speed level − 1)` pixels per second. Divide by 20 for tiles per second, or use `20 ÷ speed` for seconds per tile on a clear lane.
 
@@ -146,7 +152,7 @@ Walking speed is `74 + 11 × (speed level − 1)` pixels per second. Divide by 2
 | 7 | 140 | 7.00 | 143 ms |
 | 8 | 151 | 7.55 | 132 ms |
 
-Desktop and mobile use the same corner assist. When a graze blocks forward movement, your bomber can slide sideways toward a clear lane whose center is within **16 pixels** at interior permanent blocks or **11 pixels** at other obstacles. The sideways step is capped at **1.35 times** your normal movement step. A head-on hit against a rock still stops you.
+Desktop and mobile use the same corner assist. When a graze blocks forward movement, your bomber can slide sideways toward a clear lane whose center is within **16 pixels on desktop** or **18 pixels with touch controls** at interior permanent blocks or **11 pixels** at other obstacles. The sideways step is capped at **1.35 times** your normal movement step. A head-on hit against a rock still stops you.
 
 ### Bomb fuses
 

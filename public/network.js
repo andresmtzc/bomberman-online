@@ -10,7 +10,7 @@
   const directions = new Set([null, 'up', 'down', 'left', 'right']);
   const randomId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join('');
   const profileStorageKey = 'normal-zone-profile';
-  const cleanName = value => [...value.normalize('NFC').replace(/[^\p{L}\p{N}\p{M} _-]/gu, '').replace(/ +/g, ' ').trim()].slice(0, 16).join('');
+  const cleanName = value => [...value.normalize('NFC').replace(/[^\p{L}\p{N}\p{M} _-]/gu, '').replace(/ +/g, ' ').trim()].slice(0, 10).join('');
 
   function rememberProfile(profile) {
     try { localStorage.setItem(profileStorageKey, JSON.stringify(profile)); } catch { /* Storage can be disabled. */ }
@@ -55,11 +55,15 @@
   }
 
   class ArenaNetwork {
-    constructor({ onStatus = () => {}, onEvent = () => {}, onFire = () => {},
-      inviteOrigin = null, defaultGame = null } = {}) {
+    constructor({ onStatus = () => {}, onEvent = () => {}, onFire = () => {}, onName = () => {}, onStep = () => {}, onPlayed = () => {},
+      inviteOrigin = null, defaultGame = null, touchAssist = false } = {}) {
       this.onStatus = onStatus;
       this.onEvent = onEvent;
       this.onFire = onFire;
+      this.onName = onName;
+      this.onStep = onStep;
+      this.onPlayed = onPlayed;
+      this.touchAssist = touchAssist;
       const url = new URL(location.href);
       this.canonical = inviteOrigin ? new URL('/', inviteOrigin) : null;
       this.defaultGame = /^[a-f0-9]{32}$/.test(defaultGame || '') ? defaultGame : null;
@@ -75,6 +79,7 @@
       this.inputs = [];
       this.direction = null;
       this.rest = null;
+      this.wallContact = null;
       this.seq = 0;
       this.retry = 0;
       this.round = 0;
@@ -103,7 +108,7 @@
     }
 
     setName(value) {
-      const name = cleanName(value);
+      const name = cleanName(value) || this.profile.name;
       if (name === this.profile.name) return name;
       this.profile.name = name;
       rememberProfile(this.profile);
@@ -123,6 +128,7 @@
       const world = this.latest?.world;
       this.onStatus({
         phase: this.phase, slot: this.slot, ping: this.ping, players: peers.length,
+        spectating: Boolean(this.spectating),
         connectedSlots: peers.map(peer => peer[0]), inviteUrl: this.inviteUrl,
         pings: Object.fromEntries(peers.map(peer => [peer[0], peer[3]])),
         canRestart: this.phase === 'online' && world?.mode === 'practice'
@@ -149,7 +155,8 @@
       socket.onopen = () => {
         if (this.closed || this.socket !== socket) return;
         socket.send(JSON.stringify({ t: 'join', game: this.game, token: this.token, instance: this.instance,
-          matchmaking: 1, profileId: this.profile.id, name: this.profile.name, wire: codec?.VERSION }));
+          matchmaking: 1, profileId: this.profile.id, name: this.profile.name, wire: codec?.VERSION,
+          touchAssist: this.touchAssist || undefined, watch: this.spectating || undefined }));
       };
       socket.onmessage = ({ data }) => {
         if (this.closed || this.socket !== socket) return;
@@ -166,18 +173,38 @@
           this.wire = codec && packet.wire === codec.VERSION ? codec : null;
           this.token = packet.token;
           this.slot = packet.slot;
+          this.spectating = Boolean(packet.spectating);
+          this.direction = null;
+          this.rest = null;
+          this.wallContact = null;
+          this.flights.clear();
+          this.kicks.clear();
           this.seq = 0;
           this.inputs = [];
           this.samples = [];
           this.smoothing = { x: 0, y: 0, at: lastResponse };
           this.retry = 0;
-          try { sessionStorage.setItem(this.storageKey, this.token); } catch { /* Continue without persistence. */ }
-          if (this.namePending) this.sendName();
+          try {
+            if (this.spectating) sessionStorage.removeItem(this.storageKey);
+            else sessionStorage.setItem(this.storageKey, this.token);
+          } catch { /* Continue without persistence. */ }
+          if (this.namePending && !this.spectating) this.sendName();
+          else if (!this.spectating && typeof packet.name === 'string' && packet.name !== this.profile.name) {
+            this.profile.name = cleanName(packet.name);
+            rememberProfile(this.profile);
+            this.onName(this.profile.name);
+          }
         } else if (packet.t === 'state') {
           lastState = lastResponse;
           this.accept(packet, lastResponse);
         } else if (packet.t === 'probe' && Number.isSafeInteger(packet.nonce)) {
           socket.send(JSON.stringify({ t: 'probe-ack', nonce: packet.nonce }));
+        } else if (packet.t === 'kids-enabled') {
+          this.onEvent({ type: 'kids-enabled' });
+        } else if (packet.t === 'played-count') {
+          this.onPlayed(packet.count);
+        } else if (packet.t === 'recap-ready') {
+          this.finishRecap?.(/^[a-f0-9]{48}$/.test(packet.token || '') ? packet.token : null);
         } else if (packet.t === 'full') {
           this.phase = 'full';
           this.slot = null;
@@ -187,6 +214,7 @@
       socket.onclose = ({ code }) => {
         clearInterval(heartbeat);
         if (this.socket !== socket) return;
+        this.finishRecap?.(null);
         this.socket = null;
         if (code === 4002) {
           const notify = this.onStatus;
@@ -285,7 +313,7 @@
         this.smoothing = { x: 0, y: 0, at: now };
       }
       const membership = packet.seats.map(s => s[0] + ':' + s[3]).join(',');
-      const statusKey = [packet.round, membership, world.mode, world.result].join('/');
+      const statusKey = [packet.round, membership, world.mode, world.result, this.slot, this.spectating].join('/');
       if (this.phase !== 'online' || statusKey !== this.statusKey) {
         this.phase = 'online';
         this.statusKey = statusKey;
@@ -369,10 +397,15 @@
           this.smoothing = { x: pose.x - physics.x, y: pose.y - physics.y, at: now };
         }
         this.rest = null;
+        this.wallContact = null;
         this.direction = dir;
         if (this.phase === 'online') {
           this.sendInput(null);
-          if (dir && this.latest) this.observeKick(this.latest, this.projectLocal(this.latest, now), now);
+          if (dir && this.latest) {
+            const player = this.projectLocal(this.latest, now);
+            if (player && BomberSim.canAct(this.latest.world, player)) this.onStep(this.slot, dir, now);
+            this.observeKick(this.latest, player, now);
+          }
           if (!dir && pose && pose.life && !this.latest.world.result) {
             this.rest = { x: pose.x, y: pose.y, dir: pose.dir, life: pose.life, stun: pose.stun, seq: this.seq };
             this.smoothing = { x: 0, y: 0, at: now };
@@ -409,7 +442,7 @@
           flight = { id: launched.id, kind, c, r, toC, toR };
         }
         const event = preview.events[eventCount];
-        if (event && (event.type === 'plant' || event.type === 'kick')) sound = event.type;
+        if (event && ['plant', 'throw', 'punch'].includes(event.type)) sound = event.type;
       }
       this.inputs.push({ ...command, at, sound, flight, facing });
       this.socket.send(this.wire ? this.wire.encodeInput(command) : JSON.stringify(command));
@@ -456,12 +489,29 @@
     }
 
     displayLocal(sample, now) {
+      const server = sample.world.players.find(p => p.id === this.slot);
       if (this.rest) {
-        const server = sample.world.players.find(p => p.id === this.slot);
         return { ...server, x: this.rest.x, y: this.rest.y, walking: false, moving: false, walk: 0,
           dir: sample.ack >= this.rest.seq ? server.dir : this.rest.dir };
       }
       const local = this.projectLocal(sample, now);
+      const dir = this.direction;
+      if (dir && sample.dir === dir && server?.walking && !server.moving && local?.walking &&
+          !this.inputs.some(input => input.dir !== dir)) {
+        // A partial replay step can fit in the gap before a wall even when a
+        // full server tick cannot. Hold the confirmed position at that wall
+        // and keep the walk cycle on the continuous display clock.
+        const probe = BomberSim.predictMove({ ...sample.world, bombs: [] }, { ...server }, dir, STEP_MS / 1000);
+        if (probe.walking && !probe.moving) {
+          const { x, y } = server;
+          if (!this.wallContact || this.wallContact.round !== this.round ||
+              this.wallContact.x !== x || this.wallContact.y !== y) {
+            this.wallContact = { x, y, round: this.round, at: now, walk: local.walk };
+          }
+          return { ...local, x, y, moving: false, walk: this.wallContact.walk + (now - this.wallContact.at) / 1000 };
+        }
+      }
+      this.wallContact = null;
       if (local && (this.smoothing.x || this.smoothing.y)) {
         const decay = 2 ** (-(now - this.smoothing.at) / HALF_LIFE_MS);
         const x = local.x + this.smoothing.x * decay, y = local.y + this.smoothing.y * decay;
@@ -640,9 +690,25 @@
       this.socket?.close();
     }
 
+    requestRecap() {
+      const socket = this.socket;
+      if (socket?.readyState !== WebSocket.OPEN) return Promise.resolve(null);
+      return new Promise(resolve => {
+        const timeout = setTimeout(() => this.finishRecap?.(null), 1000);
+        this.finishRecap = token => {
+          clearTimeout(timeout);
+          this.finishRecap = null;
+          resolve(token);
+        };
+        try { socket.send(JSON.stringify({ t: 'leave-recap' })); }
+        catch { this.finishRecap(null); }
+      });
+    }
+
     leave() {
       this.closed = true;
       clearTimeout(this.retryTimer);
+      this.finishRecap?.(null);
       const socket = this.socket;
       this.socket = null;
       if (socket && socket.readyState <= WebSocket.OPEN) socket.close(4001, 'Left game');
@@ -657,6 +723,19 @@
       this.samples = [];
       this.onStatus = this.onEvent = this.onFire = () => {};
       try { sessionStorage.removeItem(this.storageKey); } catch { /* Storage can be disabled. */ }
+    }
+    takeSeat() {
+      if (this.spectating && this.socket?.readyState === WebSocket.OPEN) {
+        this.socket.send(JSON.stringify({ t: 'take-seat' }));
+      }
+    }
+
+    touchAction(action) {
+      const world = this.latest?.world;
+      if (this.touchAssist && !this.spectating && world &&
+          (world.mode === 'practice' || world.phase === 'countdown') && this.socket?.readyState === WebSocket.OPEN) {
+        this.socket.send(JSON.stringify({ t: 'tap', action }));
+      }
     }
   }
   window.ArenaNetwork = ArenaNetwork;

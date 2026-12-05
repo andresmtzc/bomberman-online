@@ -9,7 +9,7 @@
   const TIME = 1, SEATS = 2, PLAYERS = 4, REMOVED = 8, MAP = 16, EVENTS = 32, EXTRA = 64;
   const dirs = [null, 'up', 'right', 'down', 'left'];
   const actions = [null, 'bomb', 'punch'];
-  const sounds = ['plant', 'blast', 'kick', 'pickup', 'ko'];
+  const sounds = ['plant', 'blast', 'kick', 'pickup', 'ko', 'throw', 'punch', 'head', 'hurt', 'rock', 'scatter'];
   const enc = new TextEncoder(), dec = new TextDecoder('utf-8', { fatal: true });
   const maxBytes = 512 * 1024;
   const MAX_SLOTS = 6;
@@ -395,7 +395,7 @@
     if (mask & EVENTS) {
       w.byte(changes.events.length);
       for (const e of changes.events) {
-        w.byte(sounds.indexOf(e.type) | (e.playerId ?? 0) << 3);
+        w.byte(sounds.indexOf(e.type) | (e.playerId ?? 0) << 4);
         w.uint(e.id);
         w.float(e.time);
       }
@@ -430,7 +430,7 @@
     if (tag & EVENTS) {
       const count = r.byte(), events = [];
       for (let i = 0; i < count; i++) {
-        const flags = r.byte(), type = sounds[flags & 7], id = flags >> 3;
+        const flags = r.byte(), type = sounds[flags & 15], id = flags >> 4;
         check(type && id <= MAX_SLOTS);
         events.push({ id: r.uint(), type, playerId: id || null, time: r.float() });
       }
@@ -449,5 +449,5 @@
     return { t: 'state', round, clock, seats, changes: allChanges, players, removed };
   }
 
-  return { VERSION: 3, encodeInput, decodeInput, encodeState, decodeState };
+  return { VERSION: 4, encodeInput, decodeInput, encodeState, decodeState };
 });

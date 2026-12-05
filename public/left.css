@@ -1,0 +1,121 @@
+.recap-heading, .reel-caption, .reel-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.recap-heading {
+  flex-direction: row;
+  min-height: calc(61px + 1.35 * clamp(14px, 3vw, 26px));
+}
+.recap-heading h1 { margin: 0; }
+.recap-heading a, .recap-page h2, .reel-caption, .reel-controls {
+  font-family: 'Press Start 2P', monospace;
+}
+.recap-heading a { flex: none; padding: 10px; font-size: 9px; }
+.recap-heading .play-now { padding: 13px 17px; font-size: clamp(9px, 2.6vw, 12px); animation: play-now-blink 1.4s steps(1, end) infinite; }
+@keyframes play-now-blink {
+  0%, 100% { background: #ffe493; box-shadow: 0 0 0 2px #86713c; }
+  50% { background: #e2ce80; box-shadow: 0 0 0 2px transparent; }
+}
+.recap-page h2 { margin: 0 0 10px; color: #ffe493; font-size: 11px; font-weight: normal; }
+.recap-standings { width: min(100%, 420px); margin: 14px auto 0; }
+.standings-heading { display: flex; gap: 8px; align-items: baseline; justify-content: space-between; flex-wrap: wrap; margin-bottom: 8px; }
+.standings-heading h2 { margin: 0; }
+#share-replay { font-size: 12px; }
+.recap-standings table { width: 100%; border-collapse: collapse; background: #1d2316; }
+.recap-standings th, .recap-standings td {
+  padding: 6px;
+  border: 1px solid #48452c;
+  text-align: left;
+  font-size: 12px;
+}
+.recap-standings th:last-child, .recap-standings td:last-child { text-align: right; }
+.recap-standings th { color: #dbc994; }
+.recap-standings td:last-child { font-variant-numeric: tabular-nums; }
+.recap-player { display: flex; align-items: center; gap: 5px; overflow-wrap: anywhere; }
+.recap-portrait { width: 17px; height: 17px; flex: none; border: 1px solid #807547; background: #173620; }
+.reel-caption { min-width: 0; padding: 0 6px; color: #f2dfae; font-size: clamp(6px, 1.25vw, 9px); line-height: 1.5; }
+#clip-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#clip-index { flex: none; }
+.session-controls { display: flex; align-items: stretch; min-width: 0; gap: 2px; }
+.session-controls button { padding: 0 7px; font: 17px/1 system-ui, sans-serif; }
+#recap-session { min-width: 0; max-width: 100%; padding: 2px 4px; font: 11px/1.3 system-ui, sans-serif; }
+#session-fallback .session-controls { margin-bottom: 10px; }
+.reel-controls { justify-content: center; flex-wrap: wrap; padding-top: 5px; font-size: 8px; }
+.reel-controls button { min-height: 36px; font: inherit; }
+#save-gif { display: inline-flex; align-items: center; min-height: 32px; border: 1px solid var(--trim); background: var(--panel); color: var(--lit); }
+.reel-controls .toolbar-icon { display: grid; place-items: center; position: relative; width: 36px; padding: 0; color: #edd586; }
+#share-dialog { width: min(420px, calc(100% - 22px)); padding: 15px; border: 1px solid #b6a361; background: #202417; color: #f4ecd6; }
+#share-dialog::backdrop { background: #080a07bd; }
+#share-dialog form { float: right; }
+#share-dialog h2 { color: #ffe493; font: 12px 'Press Start 2P', monospace; }
+#share-dialog p { font-size: 13px; }
+#share-url { width: 100%; user-select: all; }
+.share-actions { display: flex; gap: 8px; margin-top: 9px; }
+
+@media (orientation: portrait), (pointer: fine), (pointer: none) {
+  #reel { grid-template-rows: clamp(18px, 3vw, 25px) var(--hud-height) auto minmax(var(--hud-height), auto); }
+  .reel-caption { grid-area: 1 / 1 / 3 / -1; align-self: end; padding-bottom: 8px; }
+  .reel-controls { grid-area: 4 / 1 / 5 / -1; }
+}
+
+@media (orientation: portrait) and (max-width: 640px) and (max-height: 740px) {
+  .recap-heading { min-height: 56px; }
+}
+
+@media (orientation: portrait) and (max-width: 640px) {
+  .recap-heading a { padding: 6px; }
+}
+
+@media (pointer: coarse) and (orientation: landscape) {
+  .recap-page { --recap-rail: calc(var(--landscape-rail) - var(--side-inset) - 8px); }
+  .recap-heading {
+    position: static;
+    width: 100%;
+    min-height: auto;
+    margin-bottom: 8px;
+  }
+  .recap-page:has(#reel:not([hidden])) .recap-heading {
+    position: fixed;
+    width: var(--recap-rail);
+    flex-direction: column;
+    align-items: stretch;
+    left: var(--left-inset);
+  }
+  .recap-heading a { text-align: center; font-size: 8px; }
+  .recap-heading .play-now { padding: 10px 5px; }
+  #recap-session { padding: 0 2px; font-size: 10px; }
+  .reel-caption { position: absolute; inset: 0 0 auto; height: var(--landscape-clock); }
+  .session-controls button { padding-inline: 5px; }
+  .reel-controls {
+    position: fixed;
+    top: 50%;
+    left: var(--left-inset);
+    width: var(--recap-rail);
+    transform: translateY(-50%);
+    gap: 4px;
+    padding: 0;
+  }
+  .reel-controls button { min-height: 32px; padding: 4px 6px; }
+  .reel-controls .toolbar-icon { width: 32px; }
+  #enable-replay-audio { flex-basis: 100%; }
+  #reel:not([hidden]) + .recap-standings {
+    position: fixed;
+    top: 50%;
+    right: var(--right-inset);
+    width: var(--recap-rail);
+    margin: 0;
+    max-height: calc(100svh - var(--board-top) - var(--board-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    transform: translateY(-50%);
+  }
+  .recap-standings th, .recap-standings td { padding: 4px 2px; font-size: clamp(8px, 1.4vw, 12px); }
+  .recap-standings table { table-layout: fixed; }
+  .recap-standings th:first-child, .recap-standings th:last-child { width: 25%; }
+  .recap-player { gap: 3px; }
+  #share-replay { font-size: 10px; padding: 3px 5px; }
+  .recap-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .recap-portrait { width: 14px; height: 14px; }
+}

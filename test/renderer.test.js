@@ -9,7 +9,8 @@ const sim = require('../game/simulation');
 const sprites = require('../public/assets/sprites.json');
 const source = fs.readFileSync(path.join(__dirname, '../public/renderer.js'), 'utf8');
 const paletteSource = fs.readFileSync(path.join(__dirname, '../public/palette.js'), 'utf8');
-const art = { ground: 'ground', tiles: 'tiles', hero: 'hero', items: 'items', stageGround: 'stageGround', stageTiles: 'stageTiles' };
+const art = { ground: 'ground', tiles: 'tiles', hero: 'hero', items: 'items', stageGround: 'stageGround', stageTiles: 'stageTiles',
+  maxPickup: 'maxPickup', maxPickupFlash: 'maxPickupFlash' };
 
 function wave(id, born, c) {
   return { id, born, origins: [{ c, r: 1 }], tiles: [{ c, r: 1, kind: 'center', angle: 0 }] };
@@ -36,36 +37,43 @@ function harness(options) {
   return {
     renderer, state, opacities,
     at(milliseconds) { now = milliseconds; },
-    draw(time, fire, type = art.hero, resultElapsed = 0, winner = null, coverage = []) {
+    draw(time, fire, type = art.hero, resultElapsed = 0, winner = null) {
       Object.assign(state, { time, fire });
       draws.length = 0;
       opacities.length = 0;
-      renderer.draw(state, winner, resultElapsed, coverage);
+      renderer.draw(state, winner, resultElapsed);
       return type == null ? draws.slice() : draws.filter(call => call[0] === type);
     }
   };
 }
 
-test('only airborne bombs that cross a HUD panel are redrawn over it', () => {
-  const overlay = [];
-  const context = {
-    clearRect() { overlay.length = 0; },
-    drawImage(...args) { overlay.push(args); },
-    beginPath() {}, rect() {}, clip() {}, translate() {}, save() {}, restore() {},
-  };
-  const h = harness({ hudCanvas: { width: 420, height: 270, getContext: () => context } });
-  const air = { c: 2, r: 1, toC: 8, toR: 1, dx: 1, dy: 0, age: .16, duration: .36, height: 19, laps: 0, kind: 'throw' };
-  h.state.bombs = [
-    { air },
-    { air: { ...air, c: 12, toC: 18, kind: 'punch', laps: 1 } },
-    { c: 2, r: 1, born: 0 },
-  ];
-  const base = h.draw(.16, [], art.hero, 0, null, [[0, 0, 140, 30]]);
-  assert.deepEqual(overlay, [base[1]], 'reuses the throw’s exact visual position without a HUD shadow');
-  h.draw(.16, [], art.hero, 0, null, [[220, 0, 150, 30]]);
-  assert.deepEqual(overlay, [base[2]], 'a bouncing punch can cross a different panel');
-  h.draw(.16, [], art.hero);
-  assert.equal(overlay.length, 0);
+test('short direction taps show alternating feet while the resting position stays fixed', () => {
+  const h = harness();
+  const player = { id: 1, color: 'white', x: 95, y: 110, dir: 'down', life: 3, walking: false, moving: false, walk: 0 };
+  h.state.players.push(player);
+  const position = h.draw(0, [])[0].slice(5, 7);
+  for (const [at, direction, strip, foot] of [[10, 'left', 0, 1], [130, 'left', 0, 3], [250, 'up', 3, 1], [370, 'right', 2, 3], [490, 'down', 1, 1]]) {
+    h.renderer.observeStep(1, direction, at);
+    h.at(at + 30);
+    const drawn = h.draw((at + 30) / 1000, [])[0];
+    assert.deepEqual(drawn.slice(1, 5), sprites.frames[sprites.walk[strip][foot]]);
+    assert.deepEqual(drawn.slice(5, 7), position);
+  }
+  h.at(580);
+  assert.deepEqual(h.draw(.58, [])[0].slice(1, 5), sprites.frames[sprites.walk[1][0]]);
+});
+
+test('holding a direction against a wall cycles walk frames at the same position', () => {
+  const h = harness();
+  const player = { color: 'white', x: 95, y: 110, dir: 'right', life: 3, walking: true, moving: false, walk: 0 };
+  h.state.players.push(player);
+  const restingPosition = h.draw(0, [])[0].slice(5, 7);
+  for (const [frame, walk] of [[1, .1], [2, .2], [3, .3]]) {
+    player.walk = walk;
+    const drawn = h.draw(walk, [])[0];
+    assert.deepEqual(drawn.slice(1, 5), sprites.frames[sprites.walk[2][frame]]);
+    assert.deepEqual(drawn.slice(5, 7), restingPosition);
+  }
 });
 
 test('stage changes refresh the terrain and use the matching burn frames', () => {
@@ -163,6 +171,16 @@ test('scattered loot arcs away from the knockout through a frozen result and lan
   const landed = h.draw(16, [], art.items, .75);
   assert.equal(landed.length, 1);
   assert.deepEqual(landed[0].slice(5, 7), [81, 41]);
+});
+
+test('Top Up alternates between brief gold pulses and the purple icon once landed', () => {
+  const h = harness();
+  h.state.loot.push({ c: 4, r: 2, item: 2, maxPower: true, visibleAt: 90.55, scatter: { c: 1, r: 0, startAt: 90 } });
+  assert.equal(h.draw(90.3, [], art.maxPickup).length, 1);
+  assert.equal(h.draw(90.55, [], art.maxPickupFlash).length, 1);
+  assert.equal(h.draw(90.8, [], art.maxPickup).length, 1);
+  assert.equal(h.draw(91.84, [], art.maxPickupFlash).length, 1);
+  assert.equal(h.draw(92.1, [], art.maxPickup).length, 1);
 });
 
 test('head impacts draw 250 ms of dizzy frames while current and legacy blast stuns retain their original cycle', () => {

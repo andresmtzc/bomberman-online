@@ -121,6 +121,15 @@
   line-height: 1.25;
 }
 .corner-player-name { min-width: 0; max-width: 16ch; overflow: hidden; text-overflow: ellipsis; }
+.corner-phone {
+  display: inline-block;
+  width: .54em;
+  height: .83em;
+  margin-inline-end: .45em;
+  border: 1px solid currentColor;
+  border-bottom-width: 2px;
+  vertical-align: -.08em;
+}
 .corner-score { flex: none; }
 #corners-north .corner-score-row, #corners-south .corner-score-row {
   font-size: clamp(5px, 2.8cqw, 9px);
@@ -400,7 +409,7 @@
     pointer-events: none;
   }
   .corner-empty::after {
-    content: 'OPEN';
+    content: attr(data-open);
     position: absolute;
     inset: 0;
     display: grid;

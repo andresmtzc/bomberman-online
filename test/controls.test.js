@@ -8,8 +8,9 @@ const vm = require('node:vm');
 
 const script = new vm.Script(readFileSync(path.join(__dirname, '../public/controls.js'), 'utf8') + '\nArenaControls');
 
-function fixture() {
+function fixture({ landscapeTouch = false } = {}) {
   const window = new EventTarget(), document = new EventTarget();
+  window.matchMedia = () => ({ matches: landscapeTouch });
   function button() {
     const classes = new Set();
     return Object.assign(new EventTarget(), {
@@ -27,12 +28,13 @@ function fixture() {
   const directions = [], actions = [];
   const ArenaControls = script.runInNewContext({ document, window });
   new ArenaControls({ setDirection: value => directions.push(value), action: value => actions.push(value) });
-  return { window, zone, pad, style, plant, punch, directions, actions };
+  return { window, document, zone, pad, style, plant, punch, directions, actions };
 }
 
-function pointer(target, type, pointerId, clientX = 0, clientY = 0) {
+function pointer(target, type, pointerId, clientX = 0, clientY = 0, extras = {}) {
   const event = new Event(type, { cancelable: true });
-  target.dispatchEvent(Object.assign(event, { pointerId, clientX, clientY, button: 0, pointerType: 'touch' }));
+  target.dispatchEvent(Object.assign(event, { pointerId, clientX, clientY, button: 0, pointerType: 'touch', ...extras }));
+  return event;
 }
 
 test('the newest direction wins and releasing it restores the previous finger', () => {
@@ -78,6 +80,29 @@ test('a sliding thumb keeps its axis near a diagonal, switches on a clear lean a
   assert.deepEqual(directions, ['up', 'right']);
   pointer(zone, 'pointermove', 1, 70, 80);
   assert.equal(directions.at(-1), null);
+});
+
+test('landscape touch starts the stick anywhere except interactive controls', () => {
+  const { window, document, zone, pad, directions, actions } = fixture({ landscapeTouch: true });
+  const start = pointer(document, 'pointerdown', 1, 400, 100);
+  assert.equal(start.defaultPrevented, true);
+  assert.equal(pad.dataset.tracking, 'true');
+  pointer(window, 'lostpointercapture', 1); // The original element can lose implicit capture.
+  pointer(zone, 'pointermove', 1, 420, 100);
+  assert.deepEqual(directions, ['right']);
+  document.closest = () => ({ tagName: 'BUTTON' });
+  assert.equal(pointer(document, 'pointerdown', 2, 450, 120).defaultPrevented, false);
+  assert.deepEqual(directions, ['right']);
+  assert.deepEqual(actions, []);
+  pointer(window, 'pointercancel', 1);
+  assert.equal(pad.dataset.tracking, '');
+  assert.deepEqual(directions, ['right', null]);
+});
+
+test('a touch outside the pad leaves portrait controls idle', () => {
+  const { document, pad } = fixture();
+  assert.equal(pointer(document, 'pointerdown', 1, 400, 100).defaultPrevented, false);
+  assert.notEqual(pad.dataset.tracking, 'true');
 });
 
 test('the stick starts neutral at the touch and follows a long drag', () => {

@@ -1,6 +1,7 @@
 'use strict';
 
 (() => {
+  const { t } = ArenaI18n;
   const stats = [
     { id: 'life', name: 'Hearts', icon: 3 },
     { id: 'capacity', name: 'Bomb capacity', icon: 1 },
@@ -32,7 +33,7 @@
       this.portrait = element('canvas', 'corner-portrait', front);
       this.portrait.setAttribute('aria-hidden', 'true');
       this.queueLabel = element('span', 'corner-queue-label', front);
-      this.queueLabel.textContent = 'Next round';
+      this.queueLabel.textContent = t('Next round');
       this.loadout = element('div', 'corner-loadout', front);
       const counters = element('div', 'corner-stats', this.loadout);
       this.counters = {};
@@ -56,6 +57,10 @@
       this.connection = element('span', 'corner-connection', identity);
       const scoreRow = element('div', 'corner-score-row', this.panel);
       this.playerName = element('span', 'corner-player-name', scoreRow);
+      this.phone = element('i', 'corner-phone', this.playerName);
+      this.phone.hidden = true;
+      this.nameText = document.createTextNode('');
+      this.playerName.append(this.nameText);
       this.score = element('span', 'corner-score', scoreRow);
       this.announcement = element('span', 'corner-sr', this.panel);
       this.announcement.setAttribute('role', 'status');
@@ -77,7 +82,7 @@
         life: player.kidsMode && player.life > 0 ? Infinity : player.life,
         capacity: player.capacity, range: player.range, speed: player.speed,
         kick: !!player.kick, punch: !!player.punch, glove: !!player.glove,
-        connected, ping, playerName: player.name || '', score: player.score ?? 0
+        connected, ping, playerName: player.name || '', touch: !!player.touchAssist, score: player.score ?? 0
       };
       const prev = this.previous;
       this.previous = state;
@@ -86,14 +91,15 @@
       if (!prev || prev.waiting !== waiting) {
         this.loadout.hidden = waiting;
         this.queueLabel.hidden = !waiting;
-        if (waiting) notices.push('Watching until next round');
-        else if (prev?.waiting) notices.push('Entered the round');
+        if (waiting) notices.push(t('Watching until next round'));
+        else if (prev?.waiting) notices.push(t('Entered the round'));
       }
       if (!prev || prev.own !== own || prev.ally !== ally || prev.color !== state.color) {
-        const name = player.color[0].toUpperCase() + player.color.slice(1);
+        const color = t(player.color);
         this.panel.classList.toggle('corner-own', own);
-        this.name.textContent = own ? 'YOU' : ally ? 'ALLY' : 'P' + this.id;
-        const identity = 'Player ' + this.id + ', ' + name + (own ? ', you' : ally ? ', teammate' : '');
+        this.name.textContent = own ? t('YOU') : ally ? t('ALLY') : 'P' + this.id;
+        const identity = [t('Player {slot}, {color}', { slot: this.id, color }),
+          own ? t('you') : ally ? t('teammate') : ''].filter(Boolean).join(', ');
         this.name.title = identity;
         this.panel.setAttribute('aria-label', identity);
       }
@@ -101,41 +107,42 @@
         const palette = this.palettes[player.color] || this.palettes.white;
         window.PlayerPalette.drawPortrait(this.portrait, palette.hero, knockedOut);
       }
-      if (!prev || prev.playerName !== state.playerName) {
+      if (!prev || prev.playerName !== state.playerName || prev.touch !== state.touch) {
         const name = state.playerName || 'P' + this.id;
-        this.playerName.textContent = name;
-        this.playerName.title = name;
-        this.playerName.setAttribute('aria-label', name);
+        this.phone.hidden = !state.touch;
+        this.nameText.data = name;
+        describe(this.playerName, state.touch ? name + ' · ' + t('Touch controls') : name);
       }
       if (!prev || prev.score !== state.score) {
-        this.score.textContent = state.score + ' PTS';
-        describe(this.score, state.score + ' points');
+        this.score.textContent = t('{value} PTS', { value: state.score });
+        describe(this.score, t('{value} points', { value: state.score }));
       }
       if (!prev || prev.life !== state.life || prev.connected !== connected || prev.ping !== ping || prev.waiting !== waiting) {
         const reading = ping == null ? '—' : ping > 999 ? '999+' : ping + 'ms';
-        const label = connected ? (ping == null ? 'Measuring ping' : ping + ' milliseconds round-trip') : 'Reconnecting';
+        const label = connected ? (ping == null ? t('Measuring ping') : t('{value} milliseconds round-trip', { value: ping })) : t('Reconnecting');
         this.connection.textContent = connected ? reading : 'OFF';
         this.connection.classList.toggle('corner-offline', !connected);
         this.panel.classList.toggle('corner-ko', knockedOut);
-        describe(this.connection, [knockedOut && 'Knocked out', label].filter(Boolean).join(', '));
-        if (prev && prev.connected !== connected) notices.push(connected ? 'Reconnected' : 'Reconnecting');
+        describe(this.connection, [knockedOut && t('Knocked out'), label].filter(Boolean).join(', '));
+        if (prev && prev.connected !== connected) notices.push(t(connected ? 'Reconnected' : 'Reconnecting'));
       }
       for (const { id, name } of stats) {
         if (waiting || (prev && !prev.waiting && prev[id] === state[id])) continue;
         const { cell, value } = this.counters[id];
         const unlimited = state[id] === Infinity;
         value.textContent = unlimited ? '∞' : state[id];
-        const description = unlimited ? 'Unlimited hearts' : name + ' ' + state[id];
+        const description = unlimited ? t('Unlimited hearts') : t(name) + ' ' + state[id];
         describe(cell, description);
         if (prev && own) notices.push(description);
       }
       for (const [id, name] of abilities) {
         if (waiting || (prev && !prev.waiting && prev[id] === state[id])) continue;
         this.icons[id].classList.toggle('corner-locked', !state[id]);
-        describe(this.icons[id], name + (state[id] ? ' unlocked' : ' locked'));
-        if (prev && own && state[id]) notices.push(name + ' unlocked');
+        const description = t(state[id] ? '{ability} unlocked' : '{ability} locked', { ability: t(name) });
+        describe(this.icons[id], description);
+        if (prev && own && state[id]) notices.push(description);
       }
-      if (notices.length) this.announcement.textContent = player.color + ' bomber. ' + notices.join('. ');
+      if (notices.length) this.announcement.textContent = t('{color} bomber', { color: t(player.color) }) + '. ' + notices.join('. ');
       else if (!prev) this.announcement.textContent = '';
     }
   }
@@ -154,7 +161,8 @@
         panel.corner = slot;
         const empty = this.emptySlots[slot] = element('span', 'corner-empty', board);
         empty.dataset.corner = slot;
-        empty.textContent = 'Waiting for player';
+        empty.textContent = t('Waiting for player');
+        empty.dataset.open = t('OPEN');
         empty.setAttribute('aria-hidden', 'true');
       }
       for (const row of this.rows.slice(1)) row.hidden = true;

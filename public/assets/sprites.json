@@ -217,7 +217,7 @@
     "glove": "/assets/glove.png",
     "punch": "/assets/punch.png",
     "stageGround": "/assets/stage-ground.png",
-    "stageTiles": "/assets/stage-tiles.png"
+    "stageTiles": "/assets/stage-tiles.png","maxPickup":"/assets/max-pickup.png","maxPickupFlash":"/assets/max-pickup-flash.png"
   },
   "bgms": {
     "demo": "/assets/demo-loop.wav"

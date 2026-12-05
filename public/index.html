@@ -4,41 +4,46 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#111713">
-  <title>Normal Zone</title>
+  <meta name="description" content="Play Bomberman Online with up to six players. No login, no download, just nostalgia.">
+  <title>Normal Zone · Bomberman Touch 2</title>
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/assets/app-icon-192.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="/assets/app-icon-180.png" sizes="180x180">
   <meta name="apple-mobile-web-app-title" content="Bomberman">
   <link rel="stylesheet" href="/style.css">
+  <script defer src="/i18n.js"></script>
   <script defer src="/game/simulation.js"></script>
   <script defer src="/palette.js"></script>
   <script defer src="/wire.js"></script>
   <script defer src="/network.js"></script>
   <link rel="stylesheet" href="/corners.css">
+  <link rel="stylesheet" href="/guide.css">
   <script defer src="/audio.js"></script>
   <script defer src="/controls.js"></script>
   <script defer src="/corners.js"></script>
   <script defer src="/renderer.js"></script>
+  <script defer src="/guide.js"></script>
   <script defer src="/game.js"></script>
 </head>
 <body>
   <main>
     <header>
       <div class="stage-heading">
-        <div><div class="tag">Online multiplayer</div><h1 id="stage-name">Normal Zone</h1></div>
-        <span id="mode"></span>
-        <span id="connection" role="status">Connecting…</span>
+        <div><div class="tag">Bomberman Touch 2 Online<span id="played-count" title="Unique browsers that have played" hidden>· <span>Bombers</span> <span id="played-value"></span></span></div><h1 id="stage-name">Normal Zone</h1></div>
+        <span id="mode" role="status">Connecting…</span>
         <a id="new-game" href="/?new=1" hidden>Start a new game</a>
       </div>
       <div class="header-buttons">
         <button class="toolbar-icon audio-toggle" id="sound" type="button" title="Sound effects" aria-label="Sound effects" aria-pressed="true"><span class="toolbar-pixel speaker" aria-hidden="true"></span></button>
         <button class="toolbar-icon audio-toggle" id="music" type="button" title="Music" aria-label="Music" aria-pressed="true"><span class="toolbar-pixel note" aria-hidden="true"></span></button>
+        <button class="toolbar-icon" id="guide-open" type="button" title="How to play" aria-label="How to play" aria-haspopup="dialog">i</button>
         <button class="toolbar-icon" id="edit-controls" type="button" title="Edit touch controls" aria-label="Edit touch controls" aria-pressed="false" hidden><span class="toolbar-pixel gear" aria-hidden="true"></span></button>
         <button class="toolbar-icon" id="reset" type="button" title="Reset practice" aria-label="Reset practice" hidden><span class="toolbar-pixel reset-arrow" aria-hidden="true"></span></button>
         <button class="toolbar-icon" id="leave" type="button" title="Leave game" aria-label="Leave game" disabled><span class="toolbar-pixel exit-door" aria-hidden="true"></span></button>
         <button class="toolbar-icon" id="fullscreen" type="button" title="Enter fullscreen" aria-label="Enter fullscreen" aria-pressed="false" hidden><span class="toolbar-pixel expand" aria-hidden="true"></span></button>
         <div class="profile-controls">
-          <label class="name-control"><input id="player-name" aria-label="Player name" placeholder="Your name" maxlength="16" autocomplete="nickname" enterkeyhint="done"></label>
+          <label class="name-control"><input id="player-name" aria-label="Player name" placeholder="Your name" maxlength="10" autocomplete="nickname" enterkeyhint="done"></label>
+          <span id="kids-indicator" hidden>Kids Mode</span>
         </div>
         <button class="primary" id="invite" type="button" disabled>Copy invite link</button>
       </div>
@@ -58,13 +63,14 @@
           <div id="countdown" class="countdown" role="timer" hidden><span id="banner-label">Round starts in</span><b id="seconds"></b></div>
           <strong id="end-title" aria-hidden="true" hidden></strong>
           <button id="again" class="arena-action" type="button" hidden>PLAY AGAIN</button>
+          <button id="take-seat" class="arena-action" type="button" hidden>PLAY IN THIS TAB</button>
         </div>
       </div>
       <div class="corner-row" id="corners-south" role="group" aria-label="South player panels"></div>
     </div>
     <div class="controls" role="group" aria-label="Touch controls">
       <div class="dpad-zone" role="group" aria-label="Movement joystick">
-        <div class="dpad">
+        <div class="dpad" id="dpad">
           <button type="button" data-dir="up" aria-label="Move up"></button><button type="button" data-dir="left" aria-label="Move left"></button>
           <button type="button" data-dir="right" aria-label="Move right"></button><button type="button" data-dir="down" aria-label="Move down"></button>
           <span class="dpad-center" aria-hidden="true"></span>
@@ -77,8 +83,42 @@
       <button id="done-layout" type="button">DONE</button>
     </div>
     <div id="control-bounds" aria-hidden="true"></div>
+    <dialog id="game-guide" aria-labelledby="guide-title">
+      <div class="guide-heading">
+        <h2 id="guide-title">How to play</h2>
+        <form method="dialog"><button type="submit" aria-label="Close guide" autofocus>×</button></form>
+      </div>
+      <div class="guide-content">
+        <p data-i18n="Move with {wasd}, arrows, or the D-pad. Plant with {space} or {a}.">Move with <kbd data-i18n-part="wasd">WASD</kbd>, arrows, or the D-pad. Plant with <kbd data-i18n-part="space">Space</kbd> or <kbd data-i18n-part="a">A</kbd>.</p>
+        <p data-i18n="Last bomber or team standing wins. {hurry} starts at {time}.">Last bomber or team standing wins. <strong data-i18n-part="hurry">Hurry Up</strong> starts at <strong data-i18n-part="time">1:30</strong>.</p>
+        <dl class="guide-pickups">
+          <div><dt><span class="guide-icon corner-item guide-bomb" aria-hidden="true"></span>Bomb Up</dt><dd>Carry more bombs.</dd></div>
+          <div><dt><span class="guide-icon corner-item guide-flame" aria-hidden="true"></span>Fire Up</dt><dd>Longer blasts.</dd></div>
+          <div><dt><span class="guide-icon corner-item guide-skates" aria-hidden="true"></span>Skates</dt><dd>Move faster.</dd></div>
+          <div class="guide-top-up"><dt><img src="/assets/max-pickup.png" width="20" height="20" alt="" loading="lazy">Top Up</dt><dd>Max bombs, fire and speed. Unlock all three abilities.</dd></div>
+        </dl>
+        <p>At Hurry Up, up to one Top Up per surviving bomber lands.</p>
+        <div class="guide-demos">
+          <section>
+            <h3><span class="guide-icon corner-tool corner-kick" aria-hidden="true"></span>Kick</h3>
+            <canvas width="200" height="60" data-guide-demo="kick" aria-hidden="true"></canvas>
+            <p>Walk into a bomb with room to roll.</p>
+          </section>
+          <section>
+            <h3><span class="guide-icon corner-tool corner-punch" aria-hidden="true"></span>Punch</h3>
+            <canvas width="200" height="60" data-guide-demo="punch" aria-hidden="true"></canvas>
+            <p data-i18n="Face an adjacent bomb. Press {z}, {x}, {c}, or {b} on mobile.">Face an adjacent bomb. Press <kbd data-i18n-part="z">Z</kbd>, <kbd data-i18n-part="x">X</kbd>, <kbd data-i18n-part="c">C</kbd>, or <kbd data-i18n-part="b">B</kbd> on mobile.</p>
+          </section>
+          <section>
+            <h3><span class="guide-icon corner-tool corner-glove" aria-hidden="true"></span>Throw</h3>
+            <canvas width="200" height="60" data-guide-demo="throw" aria-hidden="true"></canvas>
+            <p data-i18n="Stand on your planted bomb. Press {space} or {a} again to throw.">Stand on your planted bomb. Press <kbd data-i18n-part="space">Space</kbd> or <kbd data-i18n-part="a">A</kbd> again to throw.</p>
+          </section>
+        </div>
+      </div>
+    </dialog>
     <footer>
-      <span class="keys"><kbd>WASD</kbd> or <kbd>↑↓←→</kbd> move &nbsp; <kbd>Space</kbd> plant / throw &nbsp; <kbd>Z</kbd> / <kbd>X</kbd> / <kbd>C</kbd> punch</span>
+      <span class="keys" data-i18n="{wasd} or {arrows} move · {space} plant / throw · {punch} punch"><kbd data-i18n-part="wasd">WASD</kbd> or <kbd data-i18n-part="arrows">↑↓←→</kbd> move &nbsp; <kbd data-i18n-part="space">Space</kbd> plant / throw &nbsp; <span data-i18n-part="punch"><kbd>Z</kbd> / <kbd>X</kbd> / <kbd>C</kbd></span> punch</span>
     </footer>
     <p class="sr" id="announce" role="status" aria-live="polite"></p>
   </main>

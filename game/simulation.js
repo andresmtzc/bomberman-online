@@ -10,7 +10,8 @@
   const BLAST_STUN = 1.15, HEAD_STUN = .25, HOP_TIME = .12;
   const AIR_ARC_TIME = .36, THROW_HOP_REFUND = .05;
   const SPEED = 74, BODY = 5, CORNER = 11, SLIDE = 142;
-  const INTERIOR_CORNER = 16;
+  const INTERIOR_CORNER = 16, TOUCH_INTERIOR_CORNER = 18;
+  const TOUCH_ROUND_SPEED_LIMIT = 6;
   const MOVE_FUSE_GRACE = .15, KICK_STOP_SECONDS = .2;
   const SLIDE_RATE = SLIDE / T;
   const BUSH_BURNING = 3, BUSH_CLEAR = .4;
@@ -20,7 +21,7 @@
   const COLORS = ['white', 'black', 'green', 'blue', 'yellow', 'red', 'purple', 'orange'];
   const COUNTDOWN = 10;
   const CENTER_BUSHES = 10;
-  const HURRY_AFTER = 120, HURRY_WARNING = 2, ROCK_INTERVAL = .45;
+  const HURRY_AFTER = 90, HURRY_WARNING = 2, ROCK_INTERVAL = .45;
   const ROCK_SHADOW_SECONDS = .85;
   const KO_FRAMES = 7, KO_FRAME_SECONDS = 2 / 30;
   const STARTING_STATS = { capacity: 2, range: 2, speed: 1, kick: 0, punch: 0, glove: 0 };
@@ -322,7 +323,13 @@
     if (game.phase !== 'playing') return;
     const alive = game.players.filter(p => p.life > 0);
     const sides = new Set(alive.map(p => game.teamMode ? p.team : p.id));
-    if (sides.size > 1) return;
+    if (sides.size > 1) {
+      // Several protected players can survive until the entire arena closes.
+      if (!game.rush || !alive.every(p => p.kidsMode) || game.map.some(row => row.includes(0))) return;
+      game.result = 'draw';
+      game.phase = 'finished';
+      return;
+    }
     game.winner = alive[0]?.id ?? null;
     game.winnerTeam = game.teamMode ? alive[0]?.team ?? null : null;
     game.winnerColor = game.teamMode ? alive[0]?.color ?? null : null;
@@ -404,7 +411,7 @@
     b.air = { c, r, toC: c + dx * distance, toR: r + dy * distance, dx, dy, age: 0, duration: AIR_ARC_TIME, height: 19, laps: 0, kind };
     p.action = { kind, dir: p.dir, born: game.time };
     p.notice = { text: kind === 'punch' ? 'Bomb punched' : 'Bomb thrown', until: game.time + .64 };
-    cue(game, 'kick', p.id);
+    cue(game, kind, p.id);
   }
 
   function act(game, id, action, facing) {
@@ -503,7 +510,10 @@
     b.passIds = passIdsAt(game, c, r);
     for (const player of game.players) {
       const [col, row] = tile(player.x, player.y);
-      if (player.life > 0 && col === c && row === r) stunPlayer(game, player, HEAD_STUN);
+      if (player.life > 0 && col === c && row === r) {
+        stunPlayer(game, player, HEAD_STUN);
+        cue(game, 'head', player.id);
+      }
     }
     crushPickup(game, c, r);
   }
@@ -632,7 +642,8 @@
     const [c, r] = tile(p.x + dx * reach, p.y + dy * reach);
     const interiorBlock = c > 1 && c < game.map[0].length - 2 &&
       r > 0 && r < game.map.length - 1 && game.map[r][c] === 1;
-    const limit = interiorBlock ? INTERIOR_CORNER : CORNER;
+    const interiorLimit = p.touchAssist ? TOUCH_INTERIOR_CORNER : INTERIOR_CORNER;
+    const limit = interiorBlock ? interiorLimit : CORNER;
     const lanes = [i, i - 1, i + 1].map(n => (n + .5) * T).sort((a, b) => Math.abs(a - orth) - Math.abs(b - orth));
     for (const lane of lanes) {
       const shift = lane - orth;
@@ -781,9 +792,12 @@
     if (!p.life) return;
     const [c, r] = tile(p.x, p.y);
     if (game.time >= p.safe && liveFlameAt(game, c, r)) {
-      if (p.life === 1) knockOut(game, p, 'blast');
+      if (p.life === 1 && !p.kidsMode) knockOut(game, p, 'blast');
       else {
-        p.life--;
+        if (!p.kidsMode) {
+          p.life--;
+          cue(game, 'hurt', p.id);
+        }
         stunPlayer(game, p, BLAST_STUN);
         p.safe = p.stun + .83;
       }
@@ -791,10 +805,20 @@
     if (!p.life || p.stun > game.time) return;
     const idx = game.loot.findIndex(item => item.c === c && item.r === r && item.visibleAt <= game.time);
     if (idx < 0) return;
-    const def = ITEM[game.loot.splice(idx, 1)[0].item];
-    const atMax = p[def.key] >= def.max;
-    p[def.key] = Math.min(def.max, p[def.key] + 1);
-    p.notice = { text: atMax ? 'Upgrade maxed' : def.name, until: game.time + 1.6 };
+    const pickup = game.loot.splice(idx, 1)[0];
+    const speedLimit = game.speedLimit ?? (game.mode === 'practice' && p.touchAssist
+      ? TOUCH_ROUND_SPEED_LIMIT : ITEM[3].max);
+    let text;
+    if (pickup.maxPower) {
+      for (const { key, max } of Object.values(ITEM)) p[key] = key === 'speed' ? speedLimit : max;
+      text = 'MAX power';
+    } else {
+      const { key, max: itemLimit, name } = ITEM[pickup.item];
+      const max = key === 'speed' ? speedLimit : itemLimit;
+      text = p[key] >= max ? 'Upgrade maxed' : name;
+      p[key] = Math.min(max, p[key] + 1);
+    }
+    p.notice = { text, until: game.time + 1.6 };
     cue(game, 'pickup', p.id);
   }
 
@@ -821,14 +845,46 @@
       if (!p.life) continue;
       const [pc, pr] = tile(p.x, p.y);
       if (pc !== c || pr !== r) continue;
-      knockOut(game, p, 'rock');
+      if (!p.kidsMode) knockOut(game, p, 'rock');
+      else {
+        const destination = nearestLanding(game, null, c, r);
+        if (destination) {
+          p.x = (destination[0] + .5) * T;
+          p.y = (destination[1] + .5) * T;
+          p.stun = 0;
+          p.safe = game.time + .83;
+        }
+      }
     }
     return crushedBush;
+  }
+
+  function tossMaxPickups(game, details, alive) {
+    const positions = alive.map(p => tile(p.x, p.y));
+    const key = (c, r) => r * game.map[0].length + c;
+    const earlyRocks = new Set(details.rockRoute.slice(0, 1 + Math.floor(HURRY_WARNING / ROCK_INTERVAL))
+      .map(({ c, r }) => key(c, r)));
+    const occupied = new Set(game.loot.map(({ c, r }) => key(c, r)));
+    const candidates = [];
+    for (let r = 1; r < game.map.length - 1; r++) for (let c = 1; c < game.map[r].length - 1; c++) {
+      if (game.map[r][c] !== 0 || earlyRocks.has(key(c, r)) || occupied.has(key(c, r)) ||
+          bombAt(game, c, r) || reserved(game, c, r) || liveFlameAt(game, c, r) ||
+          positions.some(([x, y]) => Math.abs(x - c) + Math.abs(y - r) < 2)) continue;
+      candidates.push({ c, r });
+    }
+    const random = details.random ?? Math.random;
+    shuffle(candidates, random).slice(0, alive.length).forEach(({ c, r }, i) => {
+      const startAt = game.time + i * .045;
+      // Keep the bomb-up sprite ID so tabs open before the update can still draw the pickup.
+      game.loot.push({ c, r, item: 2, maxPower: true, visibleAt: startAt + .55,
+        scatter: { c: Math.max(0, Math.min(game.map[r].length - 1, c + (random() < .5 ? -3 : 3))), r: r - 2, startAt } });
+    });
   }
 
   function advanceRush(game, details) {
     if (game.time + 1e-9 < game.hurryAt || !game.players.some(p => p.life)) return;
     const previous = game.rush;
+    if (!previous) tossMaxPickups(game, details, game.players.filter(p => p.life));
     const falling = previous?.falling.slice() || [];
     const firstImpact = game.hurryAt + HURRY_WARNING;
     const route = details.rockRoute;
@@ -856,6 +912,7 @@
     game.time += dt;
     if (game.phase === 'countdown') {
       if (game.time >= game.startsAt - 1e-9) {
+        game.speedLimit = game.players.some(player => player.touchAssist) ? TOUCH_ROUND_SPEED_LIMIT : ITEM[3].max;
         game.phase = 'playing';
         game.startsAt = null;
         game.hurryAt = game.time + HURRY_AFTER;

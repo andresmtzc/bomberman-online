@@ -81,19 +81,21 @@ test('hosted games fill available seats and a reset disconnects all players', as
   await once(server, 'listening');
   const base = 'http://127.0.0.1:' + server.address().port;
   const config = await fetch(base + '/client-config.json').then(response => response.json());
-  async function join(path) {
-    const client = makeClient(base + path, new Map(), config);
+  async function join(path, options = {}) {
+    const client = makeClient(base + path, new Map(), { ...config, ...options });
     clients.push(client);
     client.connect();
     await until(() => client.phase === 'online');
     return client;
   }
   for (let slot = 1; slot <= 6; slot++) {
-    const player = await join(slot === 2 ? '/?g=' + staleGame : '/?new=1');
+    const player = await join(slot === 2 ? '/?g=' + staleGame : '/?new=1', { touchAssist: slot === 1 });
     assert.equal(player.game, defaultGame);
     assert.equal(player.slot, slot);
   }
   const seventh = await join('/');
+  assert.equal(clients[0].latest.world.players.find(p => p.id === 1).touchAssist, true);
+  assert.equal(clients[0].latest.world.players.find(p => p.id === 2).touchAssist, undefined);
   assert.notEqual(seventh.game, defaultGame);
   assert.equal(seventh.slot, 1);
   assert.equal((await join('/?g=' + staleGame)).game, seventh.game);

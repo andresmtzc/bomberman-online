@@ -17,42 +17,72 @@ function freshBattle(count = 2) {
   return game;
 }
 
-test('desktop and touch round the same rock while centered hits and bushes still block', () => {
-  function setup(y, obstacle = 1) {
+test('touch rounds interior rocks from farther away while prediction matches the server', () => {
+  function setup(y, touchAssist = false, obstacle = 1) {
     const game = Sim.createGame(rules);
     const player = Sim.addPlayer(game, 1);
     for (let row = 4; row <= 6; row++) game.map[row].fill(0, 3, 8);
     game.map[5][5] = obstacle;
-    Object.assign(player, { x: 95, y });
+    Object.assign(player, { x: 95, y, touchAssist });
     return { game, player };
   }
-  const desktop = setup(105);
-  const touch = setup(105);
-  touch.player.touchAssist = true;
-  const predicted = { ...desktop.player };
-  for (let i = 0; i < 24; i++) {
-    Sim.predictMove(desktop.game, predicted, 'right', step);
-    Sim.tick(desktop.game, rules, step, {1: 'right'});
-    Sim.tick(touch.game, rules, step, {1: 'right'});
-    const { x, y } = desktop.player;
-    assert.ok(Sim.canEnter(desktop.game, desktop.player, x, y));
-    assert.deepEqual([predicted.x, predicted.y], [x, y]);
-    assert.deepEqual([touch.player.x, touch.player.y], [x, y]);
+  for (const { game, player } of [setup(106), setup(108, true)]) {
+    const predicted = { ...player };
+    for (let i = 0; i < 24; i++) {
+      Sim.predictMove(game, predicted, 'right', step);
+      Sim.tick(game, rules, step, {1: 'right'});
+      assert.ok(Sim.canEnter(game, player, player.x, player.y));
+      assert.deepEqual([predicted.x, predicted.y], [player.x, player.y]);
+    }
+    assert.ok(player.x > 110 && player.y < 100, 'rounds into the clear lane');
   }
-  assert.ok(desktop.player.x > 110 && desktop.player.y < 100, 'rounds into the clear lane');
-  for (const blocked of [setup(110), setup(105, 2)]) {
+  for (const blocked of [setup(106.25), setup(108.25, true), setup(110, true), setup(105, true, 2)]) {
     const initial = [blocked.player.x, blocked.player.y];
     frames(blocked.game, 24, {1: 'right'});
     assert.deepEqual([blocked.player.x, blocked.player.y], initial);
   }
 });
 
-test('rush starts two minutes after play begins and follows the full clockwise spiral at 450 ms intervals', () => {
+test('a touch participant caps only speed for everyone in the round', () => {
+  for (const hasTouch of [false, true]) {
+    const game = Sim.createGame(rules);
+    Sim.addPlayer(game, 1);
+    Sim.addPlayer(game, 2).touchAssist = hasTouch;
+    frames(game, 600);
+    const [desktop, other] = game.players;
+    other.touchAssist = !hasTouch; // A device change applies to the next round.
+    const c = Math.floor(desktop.x / Sim.TILE_SIZE), r = Math.floor(desktop.y / Sim.TILE_SIZE);
+    desktop.speed = 6;
+    game.loot.push({ c, r, item: 3, visibleAt: 0 });
+    frames(game, 1);
+    assert.equal(desktop.speed, hasTouch ? 6 : 7);
+    game.loot.push({ c, r, item: 2, maxPower: true, visibleAt: 0 });
+    frames(game, 1);
+    assert.deepEqual([desktop.speed, desktop.capacity, desktop.range], [hasTouch ? 6 : 8, 8, 8]);
+  }
+});
+
+test('Kids Mode keeps the last heart and moves the bomber off a falling block', () => {
+  const game = Sim.createGame(rules);
+  const player = Sim.addPlayer(game, 1);
+  Object.assign(player, { x: 50, y: 230, life: 1, kidsMode: true });
+  game.fire.push({ born: 0, tiles: [{ c: 2, r: 11 }] });
+  frames(game, 1);
+  assert.equal(player.life, 1);
+  game.time = game.hurryAt + 2 - step;
+  frames(game, 1);
+  assert.equal(game.map[11][2], 1);
+  assert.notDeepEqual([player.x, player.y], [50, 230]);
+  assert.ok(Sim.canEnter(game, player, player.x, player.y));
+  assert.equal(player.life, 1);
+});
+
+test('rush starts at 1:30 after play begins and follows the full clockwise spiral at 450 ms intervals', () => {
   const game = freshBattle();
   const initialMap = structuredClone(game.map);
   const initialRocks = initialMap.flat().filter(tile => tile === 1).length;
   const hurryAt = game.hurryAt;
-  assert.ok(Math.abs(hurryAt - 130) < 1e-8);
+  assert.ok(Math.abs(hurryAt - 100) < 1e-8);
   game.time = hurryAt - step * 2;
   frames(game, 1);
   assert.equal(game.rush, null);
@@ -91,17 +121,17 @@ test('rush crushes a full-health practice player through grace, removes bombs an
   const game = Sim.createGame(rules);
   const p = Sim.addPlayer(game, 1, 'white');
   Object.assign(p, { x: 50, y: 230, safe: 220 });
-  assert.equal(game.hurryAt, 120);
-  game.time = 121.5;
+  assert.equal(game.hurryAt, 90);
+  game.time = game.hurryAt + 1.5;
   Sim.act(game, 1, 'bomb');
-  game.loot.push({ c: 2, r: 11, item: 12, visibleAt: 122.2 });
+  game.loot.push({ c: 2, r: 11, item: 12, visibleAt: game.hurryAt + 2.2 });
   frames(game, 29);
   assert.equal(p.life, 3);
   assert.equal(game.bombs.length, 1);
   frames(game, 1);
   assert.deepEqual([p.life, p.knockout, game.map[11][2]], [0, 'rock', 1]);
   assert.equal(game.bombs.length, 0);
-  assert.equal(game.loot.length, 0);
+  assert.ok(!game.loot.some(item => item.c === 2 && item.r === 11));
   assert.ok(game.events.some(event => event.type === 'ko'));
   assert.equal(game.result, null);
   frames(game, 30);
@@ -192,9 +222,47 @@ test('rock KOs scatter only earned items onto clear cells and avoid the next fal
   game.time = game.hurryAt + 2 - 2 * step;
   frames(game, 2);
   assert.equal(victim.knockout, 'rock');
-  const drops = game.loot.filter(item => item.scatter);
+  const drops = game.loot.filter(item => item.scatter && !item.maxPower);
   assert.deepEqual(drops.map(drop => drop.item).sort((a, b) => a - b), [3, 12]);
   assert.ok(drops.every(({ c, r }) => game.map[r][c] === 0 && (c !== 2 || r !== 10)));
+});
+
+test('Hurry Up tosses one contestable MAX pickup per survivor and boosts equipment after landing', () => {
+  const game = freshBattle(3);
+  const [collector, rival, eliminated] = game.players;
+  eliminated.life = 0;
+  collector.life = 2;
+  game.time = game.hurryAt - 2 * step;
+  frames(game, 1);
+  assert.ok(!game.loot.some(item => item.maxPower));
+  frames(game, 1);
+  const drops = game.loot.filter(item => item.maxPower);
+  assert.equal(drops.length, 2);
+  assert.notDeepEqual([drops[0].c, drops[0].r], [drops[1].c, drops[1].r]);
+  for (const { c, r, visibleAt } of drops) {
+    assert.equal(game.map[r][c], 0);
+    assert.ok(c !== 2 || r < 7, 'keeps clear of the first falling blocks');
+    for (const player of [collector, rival]) {
+      assert.ok(Math.abs(c - Math.floor(player.x / 20)) + Math.abs(r - Math.floor(player.y / 20)) >= 2);
+    }
+    assert.ok(visibleAt > game.time);
+  }
+
+  const [first, second] = drops;
+  Object.assign(collector, { x: first.c * 20 + 10, y: first.r * 20 + 10 });
+  frames(game, 1);
+  assert.ok(game.loot.includes(first), 'the pickup cannot be collected while airborne');
+  assert.equal(collector.capacity, 2);
+  frames(game, 38);
+  assert.equal(game.loot.filter(item => item.maxPower).length, 1, 'the drop happens only once');
+  assert.deepEqual([collector.capacity, collector.range, collector.speed, collector.kick, collector.punch, collector.glove, collector.life],
+    [8, 8, 8, 1, 1, 1, 2]);
+  Object.assign(collector, { x: second.c * 20 + 10, y: second.r * 20 + 10 });
+  Sim.act(game, collector.id, 'bomb');
+  Object.assign(collector, { x: first.c * 20 + 10, y: first.r * 20 + 10 });
+  game.bombs.at(-1).end = game.time + step;
+  frames(game, 1);
+  assert.ok(!game.loot.includes(second), 'an explosion burns the unclaimed pickup');
 });
 
 test('multiplayer shuffles the board and all identities while keeping 102 bushes and four matching escape pockets', () => {

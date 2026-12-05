@@ -1,11 +1,9 @@
 'use strict';
 
 class ArenaRenderer {
-  constructor(canvas, DATA, art, palettes, { stages = {}, hudCanvas } = {}) {
+  constructor(canvas, DATA, art, palettes, { stages = {} } = {}) {
     const ctx = canvas.getContext('2d', { alpha: false });
     ctx.imageSmoothingEnabled = false;
-    const hud = hudCanvas?.getContext('2d');
-    if (hud) hud.imageSmoothingEnabled = false;
     const T=20,COLS=21,ROWS=13;
     const { mergeFlame, FLAME_SECONDS: FLAME, FLAME_ACTIVE_SECONDS: ACTIVE, FIRE_REPLAY_SECONDS: MAX_FIRE_LAG } = BomberSim;
     const { ROCK_SHADOW_SECONDS, KO_FRAMES, KO_FRAME_SECONDS } = BomberSim;
@@ -21,9 +19,18 @@ class ArenaRenderer {
     const standard = { permanent: [0, 0], breakable: [0, T] };
     let previousMap, previousStage;
     let game;
+    let inputStep;
+    const WALK_FRAME_MS = 90, STEP_CHAIN_MS = 240;
     const flashes = new Map();
     const MIN_HOT = .10, CATCHUP_FADE = .08;
     let fireRound;
+
+    this.observeStep = (id, dir, at) => {
+      const chained = inputStep?.id === id && at - inputStep.at <= STEP_CHAIN_MS;
+      const foot = chained && inputStep.foot === 1 ? 3 : 1;
+      inputStep = { id, dir, at, foot };
+    };
+    this.clearStep = () => { inputStep = undefined; };
 
     function waveKey(wave) {
       if (wave.id != null) return wave.id;
@@ -83,9 +90,9 @@ class ArenaRenderer {
     function drawTerrain(map, stage) {
       // Snapshots reuse the grid until a bush changes or a new round starts.
       if (map !== previousMap || stage !== previousStage) {
-        if (stage.backgroundY == null) tiles.drawImage(art.ground, 0, 0);
-        else tiles.drawImage(art.stageGround, 0, stage.backgroundY, terrain.width, terrain.height,
-          0, 0, terrain.width, terrain.height);
+        const background = stage.backgroundY == null ? art.ground : art.stageGround;
+        const top = stage.backgroundY ?? 0;
+        tiles.drawImage(background, 0, top, terrain.width, terrain.height, 0, 0, terrain.width, terrain.height);
         for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
           const tile = map[r][c];
           const inside = r > 0 && c > 0 && r < ROWS - 1 && c < COLS - 1;
@@ -100,10 +107,10 @@ class ArenaRenderer {
       }
       ctx.drawImage(terrain, 0, 0);
     }
-    function sprite(id,x,y,style='ground',sheet=art.hero,output=ctx){
+    function sprite(id,x,y,style='ground',sheet=art.hero){
       const f=DATA.frames[id];if(!f)return;
       const [sx,sy,w,h]=f;
-      output.drawImage(sheet,sx,sy,w,h,Math.round(x-w/2),Math.round(style==='ground'?y+8-h:y-h/2),w,h);
+      ctx.drawImage(sheet,sx,sy,w,h,Math.round(x-w/2),Math.round(style==='ground'?y+8-h:y-h/2),w,h);
     }
     // Atlas rows follow the previews: Up, Right, Down, Left for each move.
     const ACTION_ROWS={up:0,right:1,down:2,left:3};
@@ -127,11 +134,9 @@ class ArenaRenderer {
       const rise=Math.sin(Math.PI*u)*(a.kind==='punch'&&!a.laps?11:a.height)+scoop;
       return { x, y, rise, behind: a.dy === -1 && a.laps === 0 };
     }
-    function drawAir({ x, y, rise }, output=ctx){
-      if (output === ctx) {
-        ctx.fillStyle='#06140960';ctx.beginPath();ctx.ellipse(x,y+5,6,2,0,0,Math.PI*2);ctx.fill();
-      }
-      sprite(38,x,y-rise,'center',art.hero,output);
+    function drawAir({ x, y, rise }){
+      ctx.fillStyle='#06140960';ctx.beginPath();ctx.ellipse(x,y+5,6,2,0,0,Math.PI*2);ctx.fill();
+      sprite(38,x,y-rise,'center');
     }
     const rockShadows = [
       { rows: [3, 5, 3], opacity: .36 },
@@ -170,8 +175,9 @@ class ArenaRenderer {
         ctx.globalAlpha = 1;
       }
     }
-    function drawItem(id, x, y) {
-      const item = ITEM[id], custom = art[item.key];
+    function drawItem(pickup, x, y, landingFlash = false) {
+      const item = ITEM[pickup.item];
+      const custom = pickup.maxPower ? art[landingFlash ? 'maxPickupFlash' : 'maxPickup'] : art[item.key];
       if (custom) ctx.drawImage(custom, x, y, 18, 18);
       else ctx.drawImage(art.items, item.x, 0, 20, 20, x, y, 18, 18);
     }
@@ -185,16 +191,20 @@ class ArenaRenderer {
       ctx.beginPath();
       ctx.ellipse(x+9, y+15, 5, 1.6, 0, 0, Math.PI*2);
       ctx.fill();
-      drawItem(item.item, x, y - rise);
+      drawItem(item, x, y - rise);
     }
-    function render(state, winner=null, resultElapsed=0, coverage=[]){
+    function render(state, winner=null, resultElapsed=0){
       game=state;
+      const frameTime = performance.now();
       const visualTime=game.time+resultElapsed;
       const stage = Object.hasOwn(stages, game.stage) ? stages[game.stage] : standard;
       drawTerrain(game.map, stage);
       ctx.save();ctx.translate(0,10);
       for(const v of game.loot){
-        if (v.visibleAt <= (v.scatter ? visualTime : game.time)) drawItem(v.item, v.c*T+1, v.r*T+1);
+        if (v.visibleAt <= (v.scatter ? visualTime : game.time)) {
+          const goldPulse = v.maxPower && (visualTime - v.visibleAt) % 1.25 < .14;
+          drawItem(v, v.c*T+1, v.r*T+1, goldPulse);
+        }
       }
       for(const b of game.bombs){
         if(!onGround(b))continue;
@@ -252,50 +262,26 @@ class ArenaRenderer {
       for (const bomb of flying) if (bomb.behind) drawAir(bomb);
       const players = [...game.players].sort((a,b)=>a.y-b.y || a.id-b.id);
       for(const p of players){
-        if(!winners.includes(p) && (p.life || p.stun>visualTime)) drawPlayer(p,visualTime,stage.permanent);
+        if(!winners.includes(p) && (p.life || p.stun>visualTime)) drawPlayer(p,visualTime,stage.permanent,frameTime);
       }
       for (const bomb of flying) if (!bomb.behind) drawAir(bomb);
       if (game.rush) drawRush(game.rush, visualTime, !!game.result, stage.permanent);
       for (const v of game.loot) {
         if (v.scatter && v.scatter.startAt <= visualTime && visualTime < v.visibleAt) drawScatteredItem(v, visualTime);
       }
-      for (const champion of winners) drawWinner(champion, resultElapsed, ctx);
+      for (const champion of winners) drawWinner(champion, resultElapsed);
       ctx.restore();
-      if (hud) drawAbovePanels(players, winners, flying, visualTime, resultElapsed, coverage);
     }
 
-    function drawWinner(champion, elapsed, output) {
+    function drawWinner(champion, elapsed) {
       const feet = champion.y + 8;
       // The ground layer is translated down 10 pixels.
       const { sx, sy, w, h, dx, dy } = PlayerPalette.victoryFrame(elapsed, feet + 10);
       const sheet = palettes[champion.color].hero;
-      output.drawImage(sheet, sx, sy, w, h, Math.round(champion.x + dx), Math.round(feet + dy), w, h);
+      ctx.drawImage(sheet, sx, sy, w, h, Math.round(champion.x + dx), Math.round(feet + dy), w, h);
     }
 
-    function drawAbovePanels(players, winners, flying, now, elapsed, coverage) {
-      hud.clearRect(0, 0, hudCanvas.width, hudCanvas.height);
-      if (!coverage.length) return;
-      // Clip to the panels so the arena keeps its regular draw order elsewhere.
-      const overlaps = (x1, y1, x2, y2) => coverage.some(([left, top, width, height]) =>
-        x2 > left && x1 < left + width && y2 > top && y1 < top + height);
-      const coversPlayer = ({ x, y }) => overlaps(x - 20, y - 50, x + 20, y + 22);
-      const foreground = players.filter(p => p.life > 0 && !winners.includes(p) && coversPlayer(p));
-      const celebrations = winners.filter(coversPlayer);
-      const visibleBombs = flying.filter(({ x, y, rise }) => overlaps(x - 10, y - rise, x + 10, y - rise + 20));
-      if (!foreground.length && !celebrations.length && !visibleBombs.length) return;
-      hud.save();
-      hud.beginPath();
-      for (const rect of coverage) hud.rect(...rect);
-      hud.clip();
-      hud.translate(0, 10);
-      for (const bomb of visibleBombs) if (bomb.behind) drawAir(bomb, hud);
-      for (const p of foreground) drawPlayer(p, now, null, hud);
-      for (const bomb of visibleBombs) if (!bomb.behind) drawAir(bomb, hud);
-      for (const p of celebrations) drawWinner(p, elapsed, hud);
-      hud.restore();
-    }
-
-    function drawPlayer(p,now,permanent,output=ctx){
+    function drawPlayer(p,now,permanent,frameTime){
       const palette=palettes[p.color] || palettes.white;
       if (!p.life && p.knockout) {
         const frame = Math.max(0, Math.floor((now - p.stunStartedAt) / KO_FRAME_SECONDS + 1e-8));
@@ -315,15 +301,58 @@ class ArenaRenderer {
         const frame = Math.floor(Math.max(0, now - started) / .095);
         id = DATA.dizzy[frame % DATA.dizzy.length];
       } else {
-        const a=DATA.walk[dirs[p.dir]];
-        id=p.walking?a[Math.floor(p.walk/.09)%a.length]:a[0];
+        const step = inputStep?.id === p.id && !game.result ? inputStep : null;
+        const age = step ? frameTime - step.at : Infinity;
+        const tapping = age < WALK_FRAME_MS;
+        const walk = DATA.walk[dirs[tapping ? step.dir : p.dir]];
+        if (tapping) id = walk[step.foot];
+        else if (p.walking) {
+          const frame = step?.dir === p.dir
+            ? step.foot + Math.floor(age / WALK_FRAME_MS) : Math.floor(p.walk * 1000 / WALK_FRAME_MS);
+          id = walk[frame % walk.length];
+        } else id = walk[0];
       }
-      if(p.stun<=now&&p.safe>now&&Math.floor(now*13)%2===0)output.globalAlpha=.4;
+      if(p.stun<=now&&p.safe>now&&Math.floor(now*13)%2===0)ctx.globalAlpha=.4;
       const pose=actionFrame(p,now);
-      if(pose)output.drawImage(palette.actions,pose.col*40,pose.row*44,40,44,Math.round(p.x)-20,Math.round(p.y)-32,40,44);
-      else sprite(id,p.x,p.y,'ground',palette.hero,output);
-      output.globalAlpha=1;
+      if(pose)ctx.drawImage(palette.actions,pose.col*40,pose.row*44,40,44,Math.round(p.x)-20,Math.round(p.y)-32,40,44);
+      else sprite(id,p.x,p.y,'ground',palette.hero);
+      ctx.globalAlpha=1;
     }
     this.draw = render;
+    this.drawNames = state => {
+      ctx.save();
+      const nameWidth = T * 1.75;
+      ctx.font = '5px "Press Start 2P", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.fillStyle = '#fff9de';
+      ctx.strokeStyle = '#11170e';
+      ctx.lineWidth = 1.25;
+      ctx.globalAlpha = .8;
+      for (const player of state.players) {
+        if (!player.life || !player.name) continue;
+        let name = player.name;
+        const badgeWidth = player.touchAssist ? 6 : 0;
+        if (ctx.measureText(name).width > nameWidth - badgeWidth) {
+          const letters = [...name];
+          do { letters.pop(); name = letters.join('') + '…'; }
+          while (letters.length && ctx.measureText(name).width > nameWidth - badgeWidth);
+        }
+        const half = (ctx.measureText(name).width + badgeWidth) / 2 + 2;
+        const x = Math.round(Math.min(canvas.width - half, Math.max(half, player.x)));
+        const y = Math.round(Math.max(8, player.y - 13));
+        if (badgeWidth) {
+          const left = Math.round(x - half + 2);
+          ctx.strokeRect(left, y - 6, 4, 6);
+          ctx.fillRect(left, y - 6, 4, 6);
+          ctx.fillStyle = ctx.strokeStyle;
+          ctx.fillRect(left + 1, y - 5, 2, 3);
+          ctx.fillStyle = '#fff9de';
+        }
+        ctx.strokeText(name, x + badgeWidth / 2, y);
+        ctx.fillText(name, x + badgeWidth / 2, y);
+      }
+      ctx.restore();
+    };
   }
 }

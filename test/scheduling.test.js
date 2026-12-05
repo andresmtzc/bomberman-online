@@ -4,9 +4,12 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');
 const { readFileSync } = require('node:fs');
+const { mkdtemp, readdir, readFile, rm } = require('node:fs/promises');
+const os = require('node:os');
 const { createRequire } = require('node:module');
 const path = require('node:path');
 const vm = require('node:vm');
+const { gunzipSync } = require('node:zlib');
 const Wire = require('../public/wire');
 
 const filename = require.resolve('../server');
@@ -18,7 +21,7 @@ const Sim = require('../game/simulation');
 // Network packets and setImmediate callbacks can run between two simulation ticks.
 function host(options) {
   let now = 0, timer, hub, world;
-  const immediate = [], module = { exports: {} };
+  const immediate = [], heartbeats = [], module = { exports: {} };
   class Hub extends EventEmitter { constructor() { super(); hub = this; } }
   const simulation = { ...Sim, createGame(rules) { world = Sim.createGame(rules); return world; } };
   source.runInNewContext({
@@ -29,7 +32,11 @@ function host(options) {
       return serverRequire(id);
     },
     performance: { now: () => now }, setImmediate: fn => immediate.push(fn),
-    setInterval(fn) { timer ??= fn; return { unref() {} }; },
+    setInterval(fn) {
+      if (!timer) timer = fn;
+      else heartbeats.push(fn);
+      return { unref() {} };
+    },
     setTimeout() {}, clearTimeout() {}, clearInterval() {},
   });
   module.exports.makeServer(options);
@@ -40,11 +47,16 @@ function host(options) {
     while (now < end) step(Math.min(8, end - now));
   }
   function join(wire, rejoinToken, profile = {}) {
-    const socket = new EventEmitter(), states = [];
-    let seq = 0, round = 1, seats, bombs, token;
+    const socket = new EventEmitter(), states = [], probes = [];
+    let seq = 0, round = 1, seats, bombs, role, recap;
     Object.assign(socket, { readyState: 1, bufferedAmount: 0, send(data) {
       const msg = typeof data === 'string' ? JSON.parse(data) : Wire.decodeState(data, seats, bombs);
-      if (msg.t === 'joined') token = msg.token;
+      if (msg.t === 'joined') {
+        role = msg;
+        seq = 0;
+      }
+      if (msg.t === 'probe') probes.push(msg.nonce);
+      if (msg.t === 'recap-ready') recap = msg.token;
       if (msg.t === 'state') {
         round = msg.round;
         seats = msg.seats;
@@ -54,13 +66,15 @@ function host(options) {
     } });
     const send = msg => socket.emit('message', JSON.stringify(msg), false);
     hub.emit('connection', socket);
+    const heartbeat = heartbeats.at(-1);
     send({ t: 'join', game: 'a'.repeat(32), wire, token: rejoinToken, ...profile });
     function input(dir, action) {
       const message = { t: 'input', round, seq: ++seq, dir, action };
       if (wire === Wire.VERSION) socket.emit('message', Wire.encodeInput(message), true);
       else send(message);
     }
-    return { socket, states, token, input, send };
+    return { socket, states, probes, heartbeat, get token() { return role?.token; }, get role() { return role; },
+      get recap() { return recap; }, input, send };
   }
   return { join, step, run, flush, get world() { return world; } };
 }
@@ -73,11 +87,11 @@ test('points are awarded once per round and the browser profile reclaims a disco
   game.run(10_050);
   game.world.players[1].life = 0;
   game.step(17);
-  assert.deepEqual(game.world.players.map(p => [p.name, p.score]), [['Luz', 10], ['Sol', -5]]);
+  assert.deepEqual(game.world.players.map(p => [p.name, p.score]), [['Luz', 10], ['Sol', 0]]);
   assert.equal(a.states.at(-1).players.find(p => p.id === 1).score, 10);
   game.run(4_050);
   assert.equal(game.world.phase, 'countdown');
-  assert.deepEqual(game.world.players.map(p => p.score), [10, -5]);
+  assert.deepEqual(game.world.players.map(p => p.score), [10, 0]);
 
   a.socket.readyState = 3;
   a.socket.emit('close', 1006);
@@ -89,6 +103,120 @@ test('points are awarded once per round and the browser profile reclaims a disco
   b.socket.readyState = 3;
   b.socket.emit('close', 4001);
   assert.equal(game.world.players.at(0).score, 10, 'leaving during countdown does not alter points');
+});
+
+test('duplicate tabs spectate and can transfer the same scored player mid-round', () => {
+  const game = host();
+  const browser = { profileId: '1'.repeat(32), name: 'Luz' };
+  const first = game.join(Wire.VERSION, undefined, { ...browser, instance: 'a'.repeat(32) });
+  const other = game.join(Wire.VERSION, undefined, { profileId: '2'.repeat(32) });
+  game.run(10_050);
+  game.world.players[1].life = 0;
+  game.step(17);
+  game.run(14_100);
+  assert.equal(game.world.phase, 'playing');
+  const priorWorld = game.world;
+  const firstToken = first.token;
+  const second = game.join(Wire.VERSION, firstToken, { ...browser, instance: 'b'.repeat(32) });
+  assert.equal(second.role.spectating, true);
+  assert.equal(second.role.slot, null);
+  second.send({ t: 'leave-recap' });
+  assert.equal(second.recap, null);
+  assert.equal(second.states.at(-1).seats.length, 2);
+  second.heartbeat();
+  assert.deepEqual(second.probes, []);
+  second.send({ t: 'take-seat' });
+  assert.equal(first.role.spectating, true);
+  assert.equal(second.role.slot, 1);
+  first.send({ t: 'leave-recap' });
+  assert.match(first.recap, /^[a-f0-9]{48}$/);
+  assert.notEqual(second.token, firstToken);
+  assert.equal(game.world, priorWorld);
+  assert.equal(game.world.players[0].score, 10);
+  assert.equal(second.probes.length, 1);
+  game.step(75);
+  second.send({ t: 'probe-ack', nonce: second.probes[0] });
+  first.send({ t: 'name', name: 'Wrong' });
+  assert.equal(game.world.players[0].name, 'Luz');
+  second.send({ t: 'name', name: '123456789012' });
+  assert.equal(game.world.players[0].name, '1234567890');
+  assert.equal(other.states.at(-1).seats.length, 2);
+  assert.equal(second.states.at(-1).seats.find(row => row[0] === second.role.slot)[3], 75);
+});
+
+test('mobile can activate Kids Mode before play, and the whole round is unscored', () => {
+  const game = host();
+  const mobile = game.join(Wire.VERSION, undefined, { touchAssist: true, profileId: '1'.repeat(32) });
+  const desktop = game.join(Wire.VERSION, undefined, { profileId: '2'.repeat(32) });
+  const sequence = ['punch', 'bomb', 'punch', 'bomb', 'punch', 'punch', 'punch'];
+  for (const action of sequence) {
+    desktop.send({ t: 'tap', action });
+    mobile.send({ t: 'tap', action });
+  }
+  assert.equal(game.world.players[0].kidsMode, true);
+  assert.equal(game.world.players[1].kidsMode, undefined);
+  game.run(10_050);
+  game.world.players[1].life = 0;
+  game.step(17);
+  assert.equal(game.world.winner, 1);
+  assert.deepEqual(game.world.players.map(p => p.score), [0, 0]);
+});
+
+test('the host groups wins by arena lifetime without exposing the replay session in live packets', async t => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), 'normal-zone-match-replay-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const game = host({ replayDirectory: directory });
+  const browser = { profileId: '1'.repeat(32), name: 'Luz' };
+  const player = game.join(Wire.VERSION, undefined, browser);
+  const opponent = game.join(Wire.VERSION, undefined, { name: 'Sol' });
+  game.run(10_050);
+  player.input('right');
+  game.run(500);
+  player.input(null, 'bomb');
+  game.run(150);
+  game.world.players[1].life = 0;
+  game.step(17);
+  assert.equal(player.states.at(-1).changes.result, 'winner');
+  assert.equal(Object.hasOwn(player.states.at(-1).changes, 'replay'), false);
+  assert.equal(Object.hasOwn(player.role, 'sessionId'), false);
+  assert.equal(Object.hasOwn(player.states[0].world, 'sessionId'), false);
+
+  function disconnect(peer, code) {
+    peer.socket.readyState = 3;
+    peer.socket.emit('close', code);
+  }
+  disconnect(player, 1006);
+  const reconnected = game.join(Wire.VERSION, undefined, browser);
+  game.run(14_100);
+  assert.equal(game.world.phase, 'playing');
+  game.world.players[0].life = 0;
+  game.step(17);
+
+  disconnect(reconnected, 4001);
+  disconnect(opponent, 4001);
+  const next = game.join(Wire.VERSION, undefined, { name: 'Zaha' });
+  game.join(Wire.VERSION, undefined, { name: 'Rem' });
+  assert.equal(next.role.game, player.role.game, 'the same URL starts a new session once the arena closes');
+  game.run(10_050);
+  game.world.players[1].life = 0;
+  game.step(17);
+
+  let files = [];
+  const deadline = Date.now() + 2_000;
+  while (files.length < 3 && Date.now() < deadline) {
+    files = (await readdir(directory)).filter(name => name.endsWith('.json.gz'));
+    if (files.length < 3) await new Promise(resolve => setTimeout(resolve, 10));
+  }
+  assert.equal(files.length, 3);
+  const replays = await Promise.all(files.map(async file => JSON.parse(gunzipSync(await readFile(path.join(directory, file))))));
+  const byWinner = Object.fromEntries(replays.map(replay => [replay.winners[0].name, replay]));
+  assert.match(byWinner.Luz.sessionId, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  assert.equal(byWinner.Luz.sessionId, byWinner.Sol.sessionId);
+  assert.notEqual(byWinner.Luz.sessionId, byWinner.Zaha.sessionId);
+  assert.equal(byWinner.Sol.round, byWinner.Luz.round + 1);
+  assert.equal(byWinner.Zaha.round, byWinner.Luz.round);
+  assert(byWinner.Luz.frames.some(frame => frame.changes.bombs?.length), 'bomb state is recorded');
+  assert.equal(byWinner.Luz.frames.at(-1).changes.result, 'winner');
 });
 
 test('the host picks one stage per round and exhausts the rotation before reusing a look', () => {
@@ -148,6 +276,7 @@ test('hurry warning, telegraph and landing publish even while players stand stil
   const [warning, telegraph] = changes;
   const landing = changes.find(change => change.rush.impacts.length);
   assert.deepEqual(warning.rush, { falling: [], impacts: [] });
+  assert.equal(warning.loot.filter(item => item.maxPower).length, 1);
   assert.ok(warning.time < .04);
   assert.equal(telegraph.rush.falling[0].at, 2.017);
   assert.ok(telegraph.time < 1.185);

@@ -8,9 +8,9 @@ header{gap:8px;flex-direction:column;align-items:flex-start;margin-bottom:12px}
 .tag,h1,.header-buttons,.stage-heading,.action-pad button{font-family:'Press Start 2P',monospace}
 .stage-heading{gap:7px;max-width:100%}
 .stage-heading>div{flex:none}
-#mode,#connection{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#mode,#connection,#new-game{color:#bed0bf;font-size:clamp(6px,1.2vw,9px);line-height:1.5}
-#mode:empty,#connection:empty{display:none}
+#mode{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#mode,#new-game{color:#bed0bf;font-size:clamp(6px,1.2vw,9px);line-height:1.5}
+#mode:empty{display:none}
 .tag{text-transform:uppercase;color:#c2c491;font-size:8px;line-height:1.5}
 h1{font-size:clamp(14px,3vw,26px);font-weight:normal;line-height:1.35;margin:5px 0 0;color:var(--lit);text-shadow:0 3px #62502d}
 button,select,input,a{font:inherit}
@@ -104,14 +104,20 @@ select{font-size:.85rem;padding:4px 7px}
 .action-pad button:disabled,.action-pad button[aria-disabled="true"]{opacity:.49}
 .action-pad button.pressed{transform:translateY(3px);filter:brightness(.85)}
 #control-bounds{position:fixed;inset:max(56px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));pointer-events:none}
-#punch-action.custom-position,#drop.custom-position{position:fixed;inset:var(--custom-y) auto auto var(--custom-x)}
-body.editing-controls .action-pad button{opacity:1;outline:1px dashed var(--lit);outline-offset:3px;cursor:move}
+#punch-action.custom-position,#drop.custom-position,.dpad.custom-position:not([data-tracking="true"]){position:fixed;inset:var(--custom-y) auto auto var(--custom-x)}
+.dpad.custom-position:not([data-tracking="true"]),body.editing-controls .dpad{pointer-events:auto;touch-action:none}
+body.editing-controls :is(.dpad,.action-pad button){opacity:1;outline:1px dashed var(--lit);outline-offset:3px;cursor:move}
 body.editing-controls .controls{position:relative;z-index:3}
 #control-editor{position:fixed;top:max(5px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;gap:5px;z-index:6;padding:4px;background:#161b11;border:1px solid var(--trim)}
 #control-editor button,.arena-action{font:9px/1.2 'Press Start 2P',monospace;color:var(--lit)}
 #control-editor button{min-height:35px}
 #control-editor #reset-layout{font-size:7px}
 .arena-action{position:absolute;bottom:5%;left:50%;transform:translateX(-50%);padding:9px 10px;min-height:35px;white-space:nowrap;background:#232817;border:2px solid #b5aa66;box-shadow:0 2px #10160e}
+#again{animation:arena-again-blink 1.4s steps(1,end) infinite}
+@keyframes arena-again-blink{
+  0%,100%{background:#414329;border-color:#ffe493;box-shadow:0 0 0 2px #86713c,0 2px #10160e}
+  50%{background:#232817;border-color:#b5aa66;box-shadow:0 2px #10160e}
+}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 [hidden]{display:none!important}
 @media(pointer:coarse),(max-width:640px){
@@ -143,6 +149,7 @@ body.editing-controls .controls{position:relative;z-index:3}
   .controls{padding-top:6px}
 }
 @media(pointer:coarse) and (orientation:landscape){
+  html:has(.dpad-zone){touch-action:none}
   main{
     --page-inset:0px;--toolbar-ideal:clamp(20px,2.6vw,25px);--pad-size:clamp(82px,12vw,122px);
     --action-size:clamp(42px, min(6.5vw, 15svh), 56px);--buttons-width:var(--pad-size);
@@ -205,7 +212,8 @@ body.editing-controls .controls{position:relative;z-index:3}
 .countdown b{display:block;margin-top:.28em;color:#ffdf63;text-shadow:0 3px #744125;font-size:clamp(1.65rem,5.7vw,3.4rem)}
 #end-title{
   position:absolute;top:31%;left:50%;transform:translate(-50%,-50%);
-  white-space:nowrap;line-height:1.4;font-size:clamp(1.15rem,4.4vw,2.75rem);
+  width:max-content;max-width:calc(100% - 12px);text-align:center;
+  line-height:1.4;font-size:clamp(1.15rem,4.4vw,2.75rem);
   color:#ffe58e;-webkit-text-stroke:.13em #241b1a;paint-order:stroke fill;
   text-shadow:0 .12em #241b1a;pointer-events:none;user-select:none;
 }

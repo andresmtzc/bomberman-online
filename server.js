@@ -4,13 +4,16 @@ const http = require('node:http');
 const path = require('node:path');
 const { createReadStream } = require('node:fs');
 const { stat } = require('node:fs/promises');
-const { randomBytes, randomInt } = require('node:crypto');
+const { randomBytes, randomInt, randomUUID } = require('node:crypto');
 const { WebSocketServer, WebSocket } = require('ws');
 const Sim = require('./game/simulation');
 const Wire = require('./public/wire');
 const rules = require('./game/rules.json');
 const stageIds = Object.keys(require('./public/assets/stages.json'));
 const { createProfiles, profileId } = require('./game/profiles');
+const { createReplayArchive } = require('./game/replays');
+const { createSessionRecaps } = require('./game/recaps');
+const { ownerFor } = require('./game/recap-history');
 
 const STEP = 1 / 60;
 const ACTIVE_SEND_TICKS = 2;
@@ -30,13 +33,30 @@ const gameFiles = new Set(['/game/simulation.js', '/game/rules.json']);
 const publicRoot = path.join(__dirname, 'public');
 const directions = new Set([null, 'up', 'down', 'left', 'right']);
 
-async function serve(req, res, inviteOrigin, defaultGame) {
-  if (req.method !== 'GET' && req.method !== 'HEAD') {
-    res.writeHead(405, { Allow: 'GET, HEAD' }).end();
-    return;
-  }
+async function serve(req, res, inviteOrigin, defaultGame, recaps) {
   try {
     const pathname = decodeURIComponent(new URL(req.url, 'http://local').pathname);
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      const share = req.method === 'POST' && /^\/api\/recap\/history\/([a-f0-9-]+)\/share$/.exec(pathname);
+      if (!share) { res.writeHead(405, { Allow: 'GET, HEAD' }).end(); return; }
+      const origin = req.headers.origin;
+      if (!origin || (origin !== inviteOrigin && origin !== 'http://' + req.headers.host && origin !== 'https://' + req.headers.host)) {
+        res.writeHead(403).end();
+        return;
+      }
+      await recaps.share(req, res, share[1]);
+      return;
+    }
+    if (pathname === '/api/recap/browser') {
+      recaps.enableBrowser(req, res, Boolean(inviteOrigin) || req.headers['x-forwarded-proto'] === 'https');
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'private, no-store' });
+      res.end(req.method === 'HEAD' ? undefined : JSON.stringify({ playedCount: recaps.playedCount() }));
+      return;
+    }
+    if (pathname === '/api/recap' || pathname.startsWith('/api/recap/')) {
+      await recaps.serve(req, res, pathname);
+      return;
+    }
     if (pathname === '/client-config.json') {
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
       res.end(req.method === 'HEAD' ? undefined : JSON.stringify({ inviteOrigin, defaultGame }));
@@ -46,8 +66,10 @@ async function serve(req, res, inviteOrigin, defaultGame) {
       res.writeHead(200, { 'Content-Type': 'text/plain' }).end('ok');
       return;
     }
-    const file = gameFiles.has(pathname) ? path.join(__dirname, pathname)
-      : path.resolve(publicRoot, '.' + (pathname === '/' ? '/index.html' : pathname));
+    const replayLink = /^\/r\/([a-f0-9]{48})$/.exec(pathname);
+    if (replayLink && !recaps.hasShare(replayLink[1])) { res.writeHead(404).end(); return; }
+    const publicPath = replayLink ? '/left.html' : pathname === '/' ? '/index.html' : pathname;
+    const file = gameFiles.has(pathname) ? path.join(__dirname, pathname) : path.resolve(publicRoot, '.' + publicPath);
     if (!gameFiles.has(pathname) && !file.startsWith(publicRoot + path.sep)) {
       res.writeHead(404).end();
       return;
@@ -86,6 +108,10 @@ function syncRoster(arena) {
       reservedCorners.push(player.corner);
       return player;
     });
+  for (const player of [...arena.world.players, ...arena.world.waiting]) {
+    if (arena.seats.get(player.id)?.touchAssist) player.touchAssist = true;
+    else delete player.touchAssist;
+  }
 }
 
 function createRoundWorld(arena, roundRandom, stageRandom) {
@@ -103,6 +129,7 @@ function newRound(arena, roundRandom, stageRandom) {
   arena.nextRoundAt = null;
   arena.lastFireId = 0;
   arena.roundProfiles = null;
+  arena.roundUnranked = false;
   for (const seat of arena.seats.values()) {
     seat.dir = null;
     seat.tapDir = null;
@@ -117,9 +144,10 @@ function newRound(arena, roundRandom, stageRandom) {
 
 // Snapshots share one set of changes across the whole arena. A skipped delta
 // (backpressure or a new connection) is always followed by a complete baseline.
-function broadcast(arena) {
+function broadcast(arena, replayArchive, addClip) {
   const peers = online(arena);
-  if (!peers.length) return;
+  const viewers = [...(arena.viewers || [])].filter(viewer => viewer.socket.readyState === WebSocket.OPEN);
+  if (!peers.length && !viewers.length) return;
   const world = arena.world;
   const previous = arena.baseline;
   const next = {};
@@ -157,7 +185,7 @@ function broadcast(arena) {
   }));
   if (newFire.length) arena.lastFireId = newFire.at(-1).wave.id;
   let full, packed, json;
-  for (const seat of peers) {
+  for (const seat of [...peers, ...viewers]) {
     if (seat.missedFire.length) seat.missedFire = seat.missedFire.filter(entry => entry.expiresAt > base.clock);
     if (seat.socket.bufferedAmount > 16_384) {
       seat.full = true;
@@ -187,6 +215,8 @@ function broadcast(arena) {
   }
   arena.baseline = next;
   arena.lastSeats = seats;
+  const clip = replayArchive?.capture(arena, delta);
+  if (clip) addClip(arena, clip);
 }
 
 function verifiedOrigin(publicOrigin) {
@@ -204,14 +234,22 @@ function hasActiveMotion(world) {
 
 function makeServer({ rejoinMs = REJOIN_MS, publicOrigin = process.env.PUBLIC_ORIGIN,
   roundRandom = Math.random, stageRandom = Math.random, scoreFile = process.env.SCORE_FILE,
+  replayDirectory = scoreFile && path.join(path.dirname(scoreFile), '.normal-zone-replays'),
   defaultGame = process.env.DEFAULT_GAME } = {}) {
   let inviteOrigin = verifiedOrigin(publicOrigin);
   if (defaultGame && !GAME_KEY.test(defaultGame)) throw new Error('Invalid DEFAULT_GAME');
-  const server = http.createServer((req, res) => serve(req, res, inviteOrigin, defaultGame));
   const profiles = createProfiles(scoreFile);
+  const archiveDirectory = replayDirectory ? path.resolve(replayDirectory) : null;
+  if (archiveDirectory === publicRoot || archiveDirectory?.startsWith(publicRoot + path.sep)) {
+    throw new Error('The replay archive must be outside the public web directory');
+  }
+  const recaps = createSessionRecaps(archiveDirectory);
+  const server = http.createServer((req, res) => serve(req, res, inviteOrigin, defaultGame, recaps));
+  const replayArchive = archiveDirectory ? createReplayArchive(archiveDirectory, CELEBRATION_MS) : null;
   server.setPublicOrigin = value => { inviteOrigin = verifiedOrigin(value); };
   const wss = new WebSocketServer({ noServer: true, maxPayload: 1024, perMessageDeflate: false });
   const arenas = new Map();
+  const connections = new WeakMap();
   let last = performance.now(), accumulator = 0, ticks = 0;
 
   server.kickAll = () => {
@@ -221,6 +259,7 @@ function makeServer({ rejoinMs = REJOIN_MS, publicOrigin = process.env.PUBLIC_OR
       counts.players += peers.length;
       arena.seats.clear();
       for (const seat of peers) seat.socket.close(KICK_CODE, 'Game reset');
+      for (const viewer of arena.viewers) viewer.socket.close(KICK_CODE, 'Game reset');
     }
     arenas.clear();
     return counts;
@@ -237,7 +276,11 @@ function makeServer({ rejoinMs = REJOIN_MS, publicOrigin = process.env.PUBLIC_OR
 
   function awardFinishedRound(arena) {
     if (arena.world.result && arena.roundProfiles) {
-      profiles.award(arena.roundProfiles, arena.world);
+      if (!arena.roundUnranked) {
+        profiles.award(arena.roundProfiles, arena.world);
+        recaps.recordWin(arena.roundProfiles, arena.world);
+      }
+      if (arena.world.result === 'draw') recaps.save(arena);
       arena.roundProfiles = null;
     }
   }
@@ -245,10 +288,13 @@ function makeServer({ rejoinMs = REJOIN_MS, publicOrigin = process.env.PUBLIC_OR
   function publish(arena) {
     awardFinishedRound(arena);
     for (const player of [...arena.world.players, ...arena.world.waiting]) {
-      const record = arena.seats.get(player.id)?.profile;
-      if (record) Object.assign(player, { name: record.name, score: record.score });
+      const seat = arena.seats.get(player.id);
+      if (!seat) continue;
+      Object.assign(player, { name: seat.profile.name, score: seat.profile.score });
+      if (seat.kidsMode) player.kidsMode = true;
+      else delete player.kidsMode;
     }
-    broadcast(arena);
+    broadcast(arena, replayArchive, recaps.addClip);
     arena.lastSendTick = ticks;
     arena.ackPending = false;
     arena.actionPending = false;
@@ -276,17 +322,19 @@ function makeServer({ rejoinMs = REJOIN_MS, publicOrigin = process.env.PUBLIC_OR
     } catch { /* Invalid origin. */ }
     if (!allowed) { socket.destroy(); return; }
     socket.setNoDelay(true);
-    wss.handleUpgrade(req, socket, head, ws => wss.emit('connection', ws));
+    wss.handleUpgrade(req, socket, head, ws => wss.emit('connection', ws, req));
   });
 
-  wss.on('connection', socket => {
-    let arena, seat;
+  wss.on('connection', (socket, req) => {
+    const historyOwner = ownerFor(req);
+    let countedPlay = !historyOwner;
+    let arena, seat, viewer, joined, recapSeat;
     let probeAt = null;
     let probeNonce = null;
     let windowStart = performance.now(), count = 0;
     socket.on('error', () => socket.terminate());
     function ping() {
-      if (socket.readyState !== WebSocket.OPEN) return;
+      if (!seat || socket.readyState !== WebSocket.OPEN) return;
       if (probeAt !== null) {
         if (performance.now() - probeAt > 25_000) socket.terminate();
         return;
@@ -298,7 +346,20 @@ function makeServer({ rejoinMs = REJOIN_MS, publicOrigin = process.env.PUBLIC_OR
     const heartbeat = setInterval(ping, 2_000);
     const joinTimeout = setTimeout(() => socket.close(1008, 'Join timeout'), 5_000);
 
-    function join(message) {
+    function watch(target) {
+      clearTimeout(joinTimeout);
+      recapSeat = arena === target ? seat : null;
+      arena = target;
+      seat = null;
+      probeAt = probeNonce = null;
+      viewer = { socket, full: true, missedFire: [], wire: joined.wire === Wire.VERSION };
+      arena.viewers.add(viewer);
+      socket.send(JSON.stringify({ t: 'joined', game: arena.key, slot: null, spectating: true,
+        wire: viewer.wire ? Wire.VERSION : undefined }));
+    }
+    connections.set(socket, watch);
+
+    function join(message, takeSeat = false) {
       if (message.t !== 'join' || typeof message.game !== 'string' || !GAME_KEY.test(message.game)) {
         socket.close(1008, 'Invalid game link');
         return;
@@ -310,23 +371,43 @@ function makeServer({ rejoinMs = REJOIN_MS, publicOrigin = process.env.PUBLIC_OR
         return;
       }
       const now = performance.now();
-      // Each document has a fresh instance ID. A duplicate tab gets its own
-      // seat, while a reconnect can replace a still-half-open upstream socket.
       const instance = typeof message.instance === 'string' && /^[a-f0-9]{32}$/.test(message.instance) ? message.instance : null;
       const browserId = typeof message.profileId === 'string' && profileId.test(message.profileId) ? message.profileId : null;
+      joined = { ...message, instance, profileId: browserId };
       const requested = arenas.get(message.game);
       const requestedSeats = requested ? [...requested.seats.values()] : [];
-      seat = requestedSeats.find(entry => entry.token === message.token &&
-        ((!entry.socket && entry.expires > now) || (entry.socket && instance !== null && entry.instance === instance)));
-      if (!seat && browserId) {
-        seat = requestedSeats.find(entry => entry.profile.id === browserId && !entry.socket && entry.expires > now);
-      }
+      seat = !takeSeat && !message.watch ? requestedSeats.find(entry => entry.token === message.token &&
+        ((!entry.socket && entry.expires > now) || (entry.socket && instance !== null && entry.instance === instance))) : null;
       if (seat) arena = requested;
+      if (!seat && browserId) {
+        for (const candidate of arenas.values()) {
+          const existing = [...candidate.seats.values()].find(entry =>
+            entry.profile.id === browserId && (entry.socket || entry.expires > now));
+          if (!existing) continue;
+          arena = candidate;
+          if (takeSeat || (!message.watch && !existing.socket)) {
+            seat = existing;
+          } else {
+            watch(candidate);
+            publish(candidate);
+            return;
+          }
+          break;
+        }
+      }
+      if (!seat && message.watch && requested && !takeSeat) {
+        watch(requested);
+        publish(requested);
+        return;
+      }
       if (!seat) {
         const selection = selectArena(message.game);
         arena = selection.arena;
         if (!arena) {
-          arena = { key: selection.key, seats: new Map(), baseline: null, round: 1, nextRoundAt: null };
+          arena = {
+            key: selection.key, sessionId: randomUUID(), seats: new Map(), viewers: new Set(),
+            baseline: null, round: 1, nextRoundAt: null,
+          };
           arena.world = createRoundWorld(arena, roundRandom, stageRandom);
           arenas.set(arena.key, arena);
         }
@@ -336,26 +417,32 @@ function makeServer({ rejoinMs = REJOIN_MS, publicOrigin = process.env.PUBLIC_OR
           socket.close(1000, 'Game full');
           return;
         }
-        const alreadyPlaying = browserId && [...arena.seats.values()].some(entry => entry.profile.id === browserId);
         seat = {
           slot,
           token: randomBytes(24).toString('hex'),
-          profile: profiles.open(alreadyPlaying ? null : browserId, message.name),
+          profile: profiles.open(browserId, message.name, [...arena.seats.values()].map(entry => entry.profile.name)),
         };
         arena.seats.set(slot, seat);
       }
       clearTimeout(joinTimeout);
       const priorSocket = seat.socket;
+      if (takeSeat) seat.token = randomBytes(24).toString('hex');
       Object.assign(seat, { socket, instance, dir: null, tapDir: null, seq: 0, ping: null, inputAt: now, expires: Infinity, full: true, missedFire: [] });
+      seat.touchAssist = message.touchAssist === true;
+      seat.historyOwner = historyOwner;
       seat.wire = message.wire === Wire.VERSION;
-      if (priorSocket) priorSocket.terminate();
+      if (priorSocket && priorSocket !== socket) {
+        if (takeSeat && priorSocket.readyState === WebSocket.OPEN) connections.get(priorSocket)?.(arena);
+        else priorSocket.terminate();
+      }
       const acceptingPlayers = arena.world.mode === 'practice' || arena.world.phase === 'countdown';
       if (acceptingPlayers && !isParticipant(arena, seat.slot)) {
         if (arena.world.mode === 'practice' && (arena.world.result || online(arena).length >= 2)) newRound(arena, roundRandom, stageRandom);
         else Sim.addPlayer(arena.world, seat.slot);
       }
       syncRoster(arena);
-      socket.send(JSON.stringify({ t: 'joined', game: arena.key, slot: seat.slot, token: seat.token, wire: seat.wire ? Wire.VERSION : undefined }));
+      socket.send(JSON.stringify({ t: 'joined', game: arena.key, slot: seat.slot, token: seat.token,
+        name: seat.profile.name, wire: seat.wire ? Wire.VERSION : undefined }));
       publish(arena);
       ping();
     }
@@ -368,13 +455,36 @@ function makeServer({ rejoinMs = REJOIN_MS, publicOrigin = process.env.PUBLIC_OR
       if (binary && !seat?.wire) { socket.close(1003); return; }
       try { msg = binary ? Wire.decodeInput(raw) : JSON.parse(raw); } catch { socket.close(1008, 'Invalid packet'); return; }
       if (!msg || typeof msg !== 'object') { socket.close(1008); return; }
+      if (viewer) {
+        if (msg.t === 'leave-recap') socket.send(JSON.stringify({ t: 'recap-ready', token: recapSeat ? recaps.grant(arena, recapSeat, socket) : null }));
+        if (msg.t === 'take-seat') {
+          arena.viewers.delete(viewer);
+          viewer = null;
+          join({ ...joined, game: arena.key, watch: false, token: null }, true);
+        }
+        return;
+      }
       if (!seat) { join(msg); return; }
       if (seat.socket !== socket) return;
       seat.inputAt = now;
-      if (msg.t === 'probe-ack' && probeAt !== null && Number.isSafeInteger(msg.nonce) && msg.nonce === probeNonce) {
+      if (msg.t === 'leave-recap') {
+        socket.send(JSON.stringify({ t: 'recap-ready', token: recaps.grant(arena, seat, socket) }));
+      } else if (msg.t === 'probe-ack' && probeAt !== null && Number.isSafeInteger(msg.nonce) && msg.nonce === probeNonce) {
         const measured = Math.max(0, now - probeAt);
         seat.ping = Math.round(seat.ping == null ? measured : .65 * seat.ping + .35 * measured);
         probeAt = probeNonce = null;
+      } else if (msg.t === 'tap' && seat.touchAssist && ['punch', 'bomb'].includes(msg.action)) {
+        const world = arena.world;
+        if ((world.phase === 'countdown' || world.mode === 'practice') && isParticipant(arena, seat.slot) && !seat.kidsMode) {
+          const sequence = (seat.kidsTapRound === arena.round ? seat.kidsTaps : '') + (msg.action === 'punch' ? 'B' : 'A');
+          seat.kidsTapRound = arena.round;
+          seat.kidsTaps = sequence.slice(-7);
+          if (seat.kidsTaps === 'BABABBB') {
+            seat.kidsMode = true;
+            socket.send(JSON.stringify({ t: 'kids-enabled' }));
+            publish(arena);
+          }
+        }
       } else if (msg.t === 'name' && typeof msg.name === 'string') {
         if (profiles.renamePlayer(seat.profile, msg.name)) publish(arena);
       } else if (msg.t === 'restart') {
@@ -388,6 +498,7 @@ function makeServer({ rejoinMs = REJOIN_MS, publicOrigin = process.env.PUBLIC_OR
         arena.ackPending = true;
         const player = arena.world.players.find(p => p.id === seat.slot);
         if (!player || arena.world.result) return;
+        const eventId = arena.world.nextEventId;
         if (seat.dir !== msg.dir) {
           arena.sendAfterTick = true;
           seat.dir = msg.dir;
@@ -396,15 +507,23 @@ function makeServer({ rejoinMs = REJOIN_MS, publicOrigin = process.env.PUBLIC_OR
           if (msg.dir) seat.tapDir = Sim.canAct(arena.world, player) ? msg.dir : null;
         }
         if (msg.action) {
-          const eventId = arena.world.nextEventId;
           Sim.act(arena.world, seat.slot, msg.action, seat.dir || seat.tapDir);
           if (arena.world.nextEventId !== eventId) publishAction(arena);
+        }
+        if (!countedPlay && ((msg.dir && Sim.canAct(arena.world, player)) || arena.world.nextEventId !== eventId)) {
+          countedPlay = true;
+          const total = recaps.notePlay(historyOwner);
+          if (total !== null) {
+            const update = JSON.stringify({ t: 'played-count', count: total });
+            for (const peer of wss.clients) if (peer.readyState === WebSocket.OPEN && peer.bufferedAmount < 16_384) peer.send(update);
+          }
         }
       }
     });
     socket.on('close', code => {
       clearInterval(heartbeat);
       clearTimeout(joinTimeout);
+      if (viewer) { arena.viewers.delete(viewer); return; }
       if (seat?.socket !== socket || arena.seats.get(seat.slot) !== seat) return;
       seat.socket = null;
       seat.dir = null;
@@ -412,7 +531,7 @@ function makeServer({ rejoinMs = REJOIN_MS, publicOrigin = process.env.PUBLIC_OR
       if (code === LEAVE_CODE) {
         arena.seats.delete(seat.slot);
         Sim.removePlayers(arena.world, [seat.slot]);
-        if (!arena.seats.size) {
+        if (!arena.seats.size && !arena.viewers.size) {
           arenas.delete(arena.key);
           return;
         }
@@ -439,7 +558,7 @@ function makeServer({ rejoinMs = REJOIN_MS, publicOrigin = process.env.PUBLIC_OR
             departing.push(id);
           }
         }
-        if (!arena.seats.size) { arenas.delete(key); continue; }
+        if (!arena.seats.size && !arena.viewers.size) { arenas.delete(key); continue; }
         // Identity is reserved during a disconnect, but an absent player must
         // never enter a new fight when the countdown reaches zero.
         if (arena.world.phase === 'countdown' && arena.world.time + STEP >= arena.world.startsAt - 1e-9) {
@@ -466,13 +585,17 @@ function makeServer({ rejoinMs = REJOIN_MS, publicOrigin = process.env.PUBLIC_OR
             seat.tapDir = null;
           }
           const world = arena.world;
+          for (const player of world.players) {
+            if (arena.seats.get(player.id)?.kidsMode) player.kidsMode = true;
+          }
           const phase = world.phase, eventId = world.nextEventId, before = world.time;
           const rush = world.rush;
           const moving = hasActiveMotion(world);
           const debris = world.debris.length, flames = world.fire.length, burns = world.itemBurns.length, pickups = world.loot.length;
           Sim.tick(world, rules, STEP, held);
           if (phase === 'countdown' && world.phase === 'playing') {
-            arena.roundProfiles = world.players.map(({ id, team }) => ({ id, team, profile: arena.seats.get(id).profile }));
+            arena.roundProfiles = recaps.beginRound(arena);
+            arena.roundUnranked = world.players.some(player => player.kidsMode);
           }
           // Stationary fuses, flames, and recovery animations already have
           // timestamps. Send their gameplay boundaries at the simulation tick.
@@ -495,7 +618,7 @@ function makeServer({ rejoinMs = REJOIN_MS, publicOrigin = process.env.PUBLIC_OR
           }
         }
         // Run every overdue simulation step, then send only its newest state.
-        if (peers.length && accumulator < STEP) {
+        if ((peers.length || arena.viewers.size) && accumulator < STEP) {
           const interval = hasActiveMotion(arena.world) || arena.ackPending ? ACTIVE_SEND_TICKS : IDLE_SEND_TICKS;
           if (arena.sendAfterTick || arena.actionPending || ticks - arena.lastSendTick >= interval) {
             publish(arena);

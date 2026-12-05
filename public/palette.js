@@ -174,11 +174,11 @@ window.PlayerPalette = (() => {
     // Crop through the helmet edges to keep the visor readable at HUD size.
     ctx.drawImage(sheet, 84, 3, size, size, 0, 0, size, size);
     if (!knockedOut) return;
-    ctx.fillStyle = '#334c62';
+    ctx.fillStyle = '#fe935e';
     ctx.fillRect(1, 6, 11, 5);
-    ctx.fillStyle = '#a0e4ec';
+    ctx.fillStyle = '#ffdeb4';
     ctx.fillRect(1, 7, 11, 3);
-    ctx.fillStyle = '#101b24';
+    ctx.fillStyle = '#210e1a';
     for (const left of [1, 7]) {
       for (let row = 0; row < 5; row++) {
         ctx.fillRect(left + row, 6 + row, 1, 1);

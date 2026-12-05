@@ -2,26 +2,79 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#111713">
   <title>Left game · Normal Zone</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/corners.css">
+  <link rel="stylesheet" href="/left.css">
+  <script defer src="/i18n.js"></script>
+  <script defer src="/game/simulation.js"></script>
+  <script defer src="/palette.js"></script>
+  <script defer src="/renderer.js"></script>
+  <script defer src="/replay-timeline.js"></script>
+  <script defer src="/audio.js"></script>
+  <script defer src="/replay-gif.js"></script>
+  <script defer src="/left.js"></script>
 </head>
 <body>
-  <main>
-    <div class="tag">Normal Zone</div>
-    <h1 id="exit-title">You left the game</h1>
-    <p>You can close this tab or rejoin.</p>
-    <a id="rejoin" class="primary rejoin" href="/">Rejoin game</a>
+  <main class="recap-page">
+    <header class="recap-heading">
+      <h1 id="exit-title">You left the game</h1>
+      <a id="rejoin" class="primary rejoin" href="/">Play again</a>
+    </header>
+    <p id="recap-status" role="status" hidden></p>
+    <div id="recap" class="recap-layout" hidden>
+      <section id="reel" class="board" aria-label="Win replays" hidden>
+        <div class="reel-caption">
+          <span id="clip-name" role="status"></span>
+          <div id="session-controls" class="session-controls" aria-label="Replay session" role="group" hidden>
+            <button id="session-older" type="button" aria-label="Older session" title="Older session">‹</button>
+            <select id="recap-session" aria-label="Replay session" title="Replay session"></select>
+            <button id="session-newer" type="button" aria-label="Newer session" title="Newer session">›</button>
+          </div>
+          <span id="clip-index"></span>
+        </div>
+        <div class="arena-layout">
+          <div class="arena-field"><canvas id="replay-arena" width="420" height="270" aria-label="Match replay"></canvas></div>
+        </div>
+        <div class="reel-controls">
+          <button id="clip-previous" type="button" aria-label="Previous replay">◀</button>
+          <button id="clip-play" type="button">Pause</button>
+          <button id="clip-next" type="button" aria-label="Next replay">▶</button>
+          <button class="toolbar-icon audio-toggle" id="sound" type="button" title="Sound effects" aria-label="Sound effects" aria-pressed="true"><span class="toolbar-pixel speaker" aria-hidden="true"></span></button>
+          <button class="toolbar-icon audio-toggle" id="music" type="button" title="Music" aria-label="Music" aria-pressed="true"><span class="toolbar-pixel note" aria-hidden="true"></span></button>
+          <button id="export-gif" type="button" title="Export the moment as a silent GIF" disabled>GIF</button>
+          <a id="save-gif" class="rejoin" download hidden>Save GIF</a>
+          <button id="enable-replay-audio" type="button" hidden>Enable audio</button>
+          <span class="sr" id="gif-status" role="status"></span>
+        </div>
+      </section>
+      <section class="recap-standings" aria-labelledby="standings-heading">
+        <div id="session-fallback"></div>
+        <div class="standings-heading">
+          <h2 id="standings-heading">Standings</h2>
+          <button id="share-replay" type="button" hidden>Share replay</button>
+        </div>
+        <table>
+          <thead><tr><th scope="col">Rank</th><th scope="col">Player</th><th scope="col">Wins</th></tr></thead>
+          <tbody id="standings"></tbody>
+        </table>
+      </section>
+    </div>
   </main>
-  <script>
-    const link = new URL('/', location.href);
-    const query = new URLSearchParams(location.search);
-    const game = query.get('g');
-    if (query.get('reset') === '1') document.getElementById('exit-title').textContent = 'The game was reset';
-    if (/^[a-f0-9]{32}$/.test(game)) link.searchParams.set('g', game);
-    document.getElementById('rejoin').href = link.href;
-  </script>
+  <dialog id="share-dialog" aria-labelledby="share-title">
+    <form method="dialog"><button type="submit" aria-label="Close sharing">×</button></form>
+    <h2 id="share-title">Share this replay</h2>
+    <p>Anyone with the link can watch this session.</p>
+    <input id="share-url" type="url" aria-label="Replay link" readonly hidden>
+    <div class="share-actions">
+      <button id="share-copy" type="button" disabled>Copy link</button>
+      <button id="share-send" type="button" disabled hidden>Send</button>
+    </div>
+    <p id="share-status" role="status"></p>
+  </dialog>
 </body>
 </html>

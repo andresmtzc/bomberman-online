@@ -14,7 +14,7 @@ const WALK_PER_FRAME = 74 / 60;
 
 // Both network directions remain FIFO, even when a delayed batch arrives together.
 // Browser input/render, network delivery, and server ticks are distinct clock events.
-function arena({ gaps = [], configure = () => {}, remoteDirection = () => null, uplink = 40, downlink = 40, upJitter = [0], downJitter = [0] } = {}) {
+function arena({ gaps = [], configure = () => {}, remoteDirection = () => null, uplink = 40, downlink = 40, upJitter = [0], downJitter = [0], onStep } = {}) {
   let now = 0, displayTime = 0, tick = 0, round = 1, applied = 0, held = null;
   let lastDown = 0, lastUp = 0, socket, world;
   const queue = [];
@@ -64,7 +64,7 @@ function arena({ gaps = [], configure = () => {}, remoteDirection = () => null, 
     WebSocket: Socket, structuredClone, BomberSim: Sim, setInterval() {}, clearInterval() {},
   };
   vm.runInNewContext(clientSource, browser);
-  const client = new browser.window.ArenaNetwork();
+  const client = new browser.window.ArenaNetwork({ onStep });
   client.connect();
   socket.onopen();
   socket.receive({ t: 'joined', slot: 1, token: 'test' });
@@ -104,6 +104,18 @@ function arena({ gaps = [], configure = () => {}, remoteDirection = () => null, 
     },
   };
 }
+
+test('a direction press and release before the next frame still signal a step immediately', () => {
+  const steps = [];
+  const { client, local } = arena({ onStep: (id, dir) => steps.push([id, dir]) });
+  client.setDirection('left');
+  client.setDirection(null);
+  client.setDirection('left');
+  client.setDirection(null);
+  assert.deepEqual(steps, [[1, 'left'], [1, 'left']]);
+  assert.equal(local().x, 110);
+  assert.equal(local().walking, false);
+});
 
 function setupBootKick(world, player) {
   Object.assign(player, { x: 130, kick: 1 });
@@ -513,6 +525,24 @@ for (const obstacle of ['wall', 'bomb']) {
   });
 }
 
+test('holding into a wall keeps the displayed position still and the walk cycle continuous', () => {
+  const rate = 90;
+  const session = arena({
+    uplink: 47, downlink: 54, downJitter: [0, 14, 7, 39, 0, 19],
+    configure(world, player) { player.x = 109.6; world.map[5][8] = 1; },
+  });
+  session.frames(8, rate);
+  session.client.setDirection('right');
+  session.frames(rate, rate);
+  const blocked = session.frames(rate, rate);
+  const authority = session.world.players[0];
+  assert.ok(blocked.every(p => p.x === authority.x && p.y === authority.y && p.walking && !p.moving));
+  assert.ok(blocked.slice(1).every((p, i) => Math.abs(p.walk - blocked[i].walk - 1 / rate) < 1e-6));
+  session.world.map[5][8] = 0;
+  const resumed = session.frames(rate / 4, rate).at(-1);
+  assert.ok(resumed.x > blocked.at(-1).x + 4 && resumed.moving);
+});
+
 test('authority-reported stun stops a held direction until recovery; a new round starts at spawn', () => {
   const sim = arena();
   sim.frames(5);
@@ -558,7 +588,7 @@ for (const kind of ['throw', 'punch']) {
       sim.client.action(kind === 'throw' ? 'bomb' : 'punch');
       const first = sim.client.frame();
       assert.equal(first.map, terrain, 'action feedback reuses the current terrain');
-      assert.ok(sounds.some(event => event.type === 'kick' && event.predicted));
+      assert.ok(sounds.some(event => event.type === kind && event.predicted));
       let previousAge = first.bombs[0].air.age;
       let grounded = false;
       for (let frame = 1; frame <= 49; frame++) {
@@ -581,7 +611,7 @@ for (const kind of ['throw', 'punch']) {
         previousAge = bomb.air.age;
       }
       assert.ok(grounded);
-      assert.equal(sounds.filter(event => event.type === 'kick').length, 1, 'confirmation does not repeat the local sound');
+      assert.equal(sounds.filter(event => event.type === kind).length, 1, 'confirmation does not repeat the local sound');
     }
   });
 }
