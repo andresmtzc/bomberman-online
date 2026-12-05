@@ -30,10 +30,19 @@ Launch it from your Home Screen to play without the browser address bar. The gam
 
 ## Live game
 
+- **In-game guide.** Tap **i** for the item effects, match basics, and animated demos of Kick, Punch, and Throw.
 - **Kids Mode cheat code.** On mobile, tap **B → A → B → A → B → B → B** during solo practice or the pre-match countdown. **B** counts even while Punch is locked. The heart icon switches to **∞** and a short jingle confirms activation when sound effects are on. You get unlimited hearts and survive falling blocks. Nobody gains or loses points in a round with Kids Mode active.
 - **Custom mobile controls.** Tap the gear, drag **A** and **B** into place, then tap **Done**. Portrait and landscape layouts save separately in your browser.
 - **Browser profiles and tab handoff.** Your name and score carry over in the same browser. New profiles get an editable architect nickname. Extra tabs spectate. Select **Play in this tab** to move your player to that tab.
 - **Match formats and scoring.** Two, three, and five players play free-for-all. Four players play **2v2** and six play **2v2v2**, with randomly assigned teams and friendly fire on. Winners earn **10 points**, losses cost **5 points**, and draws leave scores unchanged.
+
+## Session replays
+
+Click **Leave Game** to see the session standings and replays. Use the date-and-time arrows to revisit sessions played in the same browser. Six players can be in the arena at once, and the standings include everyone who played a round in that session as players came and went.
+
+The reel plays at **1.25×** with stage music and sound effects. Each win shows the last eight seconds of play and the celebration. Earlier heart losses get up to two seconds of footage on either side, and overlapping highlights play together.
+
+Use **Share replay** to send a link that opens on the clip you selected. Anyone with the link can watch the shared session or hit **Play now** to join the game.
 
 ## Bombers
 
@@ -55,6 +64,7 @@ White, black, green, blue, yellow, red, purple, and orange. Colors shuffle betwe
 | ![](docs/media/in-game-pickups/bomb-kick.png) | Bomb Kick | Walk into a bomb to roll it down the lane. |
 | ![](docs/media/in-game-pickups/punch.png) | Punch | Press **Z**, **X**, or **C** facing an adjacent bomb to send it three tiles from where it started. |
 | ![](docs/media/in-game-pickups/power-glove.png) | Power Glove | Press **Space** while standing on a bomb you just planted to throw it six tiles. |
+| ![Purple star MAX pickup](https://bm.upsidesmile.com/assets/max-pickup.png) | MAX pickup | Sets bomb capacity, blast range, and speed to 8 and unlocks Kick, Punch, and Throw. |
 
 ### Throw and punch
 
@@ -89,11 +99,13 @@ A knockout can scatter up to six of the upgrades the bomber picked up. Stay to w
 
 In multiplayer and solo practice, permanent blocks fall to shrink the arena as the round runs long. Each stage drops its own indestructible block.
 
-- **2:00 into play** — The round clock switches to **HURRY UP!** and the warning sound plays.
-- **2:02 into play** — The first block lands at the bottom-left. The drops climb the left edge and spiral clockwise toward the center, skipping existing permanent blocks.
+- **1:30 into play** — The round clock switches to **HURRY UP!** and the warning sound plays.
+- **1:32 into play** — The first block lands at the bottom-left. The drops climb the left edge and spiral clockwise toward the center, skipping existing permanent blocks.
 - **Every 450 ms after the first impact** — Another block lands. A pixel shadow marks each tile **850 ms before impact**, and the block starts falling **610 ms before impact**.
 
 A bomber whose center is on the tile at impact is knocked out immediately, even at full health or during hit protection. In the live game, bombers with Kids Mode enabled survive the impact. The block crushes breakables, pickups, and ground bombs on that tile and stays there for the rest of the round.
+
+At the warning, up to one MAX pickup per surviving bomber lands on a random clear tile. Any bomber can grab one after it lands. Blasts, rolling or landing bombs, and falling blocks can destroy unclaimed MAX pickups.
 
 ![Ten falling blocks close off the left side of the arena](docs/media/hurry-up.gif)
 
