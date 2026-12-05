@@ -23,7 +23,7 @@ const GAME_KEY = /^[a-f0-9]{32}$/;
 const MAX_MISSED_WAVES = 128;
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8', '.json': 'application/json',
+  '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json',
   '.png': 'image/png', '.wav': 'audio/wav', '.m4a': 'audio/mp4', '.svg': 'image/svg+xml', '.ttf': 'font/ttf'
 };
 const gameFiles = new Set(['/game/simulation.js', '/game/rules.json']);
