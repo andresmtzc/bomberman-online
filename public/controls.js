@@ -5,6 +5,8 @@ const MOVE_KEYS = {
   KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right'
 };
 
+const PUNCH_KEYS = new Set(['KeyZ', 'KeyX', 'KeyC']);
+
 class ArenaControls {
   constructor(network) {
     this.network = network;
@@ -101,7 +103,7 @@ class ArenaControls {
     } else if (event.code === 'Space' && !target.closest?.('button,a')) {
       event.preventDefault();
       if (!event.repeat) this.network.action('bomb');
-    } else if (event.code === 'KeyZ' && !event.repeat) {
+    } else if (PUNCH_KEYS.has(event.code) && !event.repeat) {
       event.preventDefault();
       this.network.action('punch');
     } else if (event.code === 'KeyR' && !event.repeat && !document.getElementById('reset').hidden) {

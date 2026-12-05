@@ -71,3 +71,14 @@ test('a sliding thumb keeps its axis near a diagonal, switches on a clear lean a
   pointer(pad, 'pointermove', 1, 50, 50);
   assert.equal(directions.at(-1), null);
 });
+
+test('Z, X and C each punch once per key press', () => {
+  const { window, actions } = fixture();
+  for (const code of ['KeyZ', 'KeyX', 'KeyC']) {
+    const press = new Event('keydown', { cancelable: true });
+    window.dispatchEvent(Object.assign(press, { code, repeat: false }));
+    assert.equal(press.defaultPrevented, true);
+    window.dispatchEvent(Object.assign(new Event('keydown'), { code, repeat: true }));
+  }
+  assert.deepEqual(actions, ['punch', 'punch', 'punch']);
+});

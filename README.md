@@ -37,7 +37,7 @@ White, black, green, blue, yellow, red, purple, and orange. Colors shuffle betwe
 | ![](docs/media/in-game-pickups/fire-up.png) | Fire Up | Extend your blast by one tile. |
 | ![](docs/media/in-game-pickups/skates.png) | Skates | Move faster. |
 | ![](docs/media/in-game-pickups/bomb-kick.png) | Bomb Kick | Walk into a bomb to roll it down the lane. |
-| ![](docs/media/in-game-pickups/punch.png) | Punch | Press **Z** facing an adjacent bomb to send it three tiles from where it started. |
+| ![](docs/media/in-game-pickups/punch.png) | Punch | Press **Z**, **X**, or **C** facing an adjacent bomb to send it three tiles from where it started. |
 | ![](docs/media/in-game-pickups/power-glove.png) | Power Glove | Press **Space** while standing on a bomb you just planted to throw it six tiles. |
 
 ### Throw and punch
