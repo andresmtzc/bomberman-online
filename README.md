@@ -42,7 +42,7 @@ Click **Leave Game** to see the session standings and replays. Use the date-and-
 
 The reel plays at **1.25×** with stage music and sound effects. Each win shows the last eight seconds of play and the celebration. Earlier heart losses get up to two seconds of footage on either side, and overlapping highlights play together.
 
-Use **Share replay** to send a link that opens on the clip you selected. Anyone with the link can watch the shared session or hit **Play now** to join the game.
+Use **Share replay** to send a link that opens on the selected round or heart-loss highlight. Anyone with the link can watch the shared session or hit **Play now** to join the game.
 
 ## Bombers
 
@@ -64,7 +64,7 @@ White, black, green, blue, yellow, red, purple, and orange. Colors shuffle betwe
 | ![](docs/media/in-game-pickups/bomb-kick.png) | Bomb Kick | Walk into a bomb to roll it down the lane. |
 | ![](docs/media/in-game-pickups/punch.png) | Punch | Press **Z**, **X**, or **C** facing an adjacent bomb to send it three tiles from where it started. |
 | ![](docs/media/in-game-pickups/power-glove.png) | Power Glove | Press **Space** while standing on a bomb you just planted to throw it six tiles. |
-| ![Purple star MAX pickup](https://bm.upsidesmile.com/assets/max-pickup.png) | MAX pickup | Sets bomb capacity, blast range, and speed to 8 and unlocks Kick, Punch, and Throw. |
+| ![Purple star Top Up pickup](docs/media/in-game-pickups/top-up.png) | Top Up | Sets bomb capacity, blast range, and speed to 8 and unlocks Kick, Punch, and Throw. |
 
 ### Throw and punch
 
@@ -105,7 +105,7 @@ In multiplayer and solo practice, permanent blocks fall to shrink the arena as t
 
 A bomber whose center is on the tile at impact is knocked out immediately, even at full health or during hit protection. In the live game, bombers with Kids Mode enabled survive the impact. The block crushes breakables, pickups, and ground bombs on that tile and stays there for the rest of the round.
 
-At the warning, up to one MAX pickup per surviving bomber lands on a random clear tile. Any bomber can grab one after it lands. Blasts, rolling or landing bombs, and falling blocks can destroy unclaimed MAX pickups.
+At the warning, up to one Top Up per surviving bomber lands on a random clear tile. Any bomber can grab one after it lands. Blasts, rolling or landing bombs, and falling blocks can destroy unclaimed Top Ups.
 
 ![Ten falling blocks close off the left side of the arena](docs/media/hurry-up.gif)
 
