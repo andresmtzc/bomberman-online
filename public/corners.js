@@ -73,7 +73,8 @@
       const ping = connected ? info.pings?.[this.id] : null;
       const knockedOut = !waiting && !player.life;
       const state = {
-        own, waiting, ally, knockedOut, color: player.color, life: player.life,
+        own, waiting, ally, knockedOut, color: player.color,
+        life: player.kidsMode && player.life > 0 ? Infinity : player.life,
         capacity: player.capacity, range: player.range, speed: player.speed,
         kick: !!player.kick, punch: !!player.punch, glove: !!player.glove,
         connected, ping, playerName: player.name || '', score: player.score ?? 0
@@ -101,8 +102,10 @@
         window.PlayerPalette.drawPortrait(this.portrait, palette.hero, knockedOut);
       }
       if (!prev || prev.playerName !== state.playerName) {
-        this.playerName.textContent = state.playerName || 'P' + this.id;
-        this.playerName.title = this.playerName.textContent;
+        const name = state.playerName || 'P' + this.id;
+        this.playerName.textContent = name;
+        this.playerName.title = name;
+        this.playerName.setAttribute('aria-label', name);
       }
       if (!prev || prev.score !== state.score) {
         this.score.textContent = state.score + ' PTS';
@@ -120,8 +123,9 @@
       for (const { id, name } of stats) {
         if (waiting || (prev && !prev.waiting && prev[id] === state[id])) continue;
         const { cell, value } = this.counters[id];
-        value.textContent = state[id];
-        const description = name + ' ' + state[id];
+        const unlimited = state[id] === Infinity;
+        value.textContent = unlimited ? '∞' : state[id];
+        const description = unlimited ? 'Unlimited hearts' : name + ' ' + state[id];
         describe(cell, description);
         if (prev && own) notices.push(description);
       }
@@ -137,60 +141,50 @@
   }
 
   class CornerHUD {
-    constructor(palettes, canvas) {
+    constructor(palettes) {
       this.panels = [];
       this.rows = ['corners-north', 'corners-south', 'corners-middle'].map(id => document.getElementById(id));
       this.positions = [null, [0, 1], [1, 2], [0, 2], [1, 1], [2, 1], [2, 2]];
+      const board = this.rows[0].parentElement;
+      this.emptySlots = [];
       for (const slot of BomberSim.SLOTS) {
         const [row, column] = this.positions[slot];
         const panel = this.panels[slot] = new Corner(this.rows[row], slot, palettes);
-        panel.panel.style.gridColumn = column;
         panel.panel.dataset.side = column === 2 ? 'right' : 'left';
         panel.corner = slot;
+        const empty = this.emptySlots[slot] = element('span', 'corner-empty', board);
+        empty.dataset.corner = slot;
+        empty.textContent = 'Waiting for player';
+        empty.setAttribute('aria-hidden', 'true');
       }
-      for (const row of this.rows) row.hidden = true;
-      this.coverage = [];
-      const measure = () => {
-        const surface = canvas.getBoundingClientRect();
-        if (!surface.width || !surface.height) { this.coverage = []; return; }
-        const sx = canvas.width / surface.width, sy = canvas.height / surface.height;
-        this.coverage = this.panels.filter(panel => !panel.panel.hidden).map(panel => {
-          const rect = panel.panel.getBoundingClientRect();
-          return [(rect.left - surface.left) * sx, (rect.top - surface.top) * sy,
-            rect.width * sx, rect.height * sy];
-        });
-      };
-      this.layoutObserver = new ResizeObserver(measure);
-      this.layoutObserver.observe(canvas);
-      for (const panel of this.panels.filter(Boolean)) this.layoutObserver.observe(panel.panel);
-      this.measureLayout = measure;
+      for (const row of this.rows.slice(1)) row.hidden = true;
     }
 
     update(game, info) {
       const players = game?.players || [];
+      const waitingPlayers = game?.waiting || [];
+      const occupiedCorners = new Set();
       const team = game?.teamMode ? players.find(player => player.id === info?.slot)?.team : null;
-      let moved = false;
       for (const slot of BomberSim.SLOTS) {
         const player = players.find(entry => entry.id === slot);
-        const waiting = game?.waiting?.find(entry => entry.id === slot);
+        const waiting = waitingPlayers.find(entry => entry.id === slot);
         const standing = player || waiting;
         const panel = this.panels[slot];
         const corner = standing?.corner ?? slot;
+        if (standing) occupiedCorners.add(corner);
         if (panel.corner !== corner) {
           const [row, column] = this.positions[corner];
-          panel.panel.style.gridColumn = column;
           panel.panel.dataset.side = column === 2 ? 'right' : 'left';
           this.rows[row].append(panel.panel);
           panel.corner = corner;
-          moved = true;
         }
         panel.update(standing, info, !player && !!waiting, team != null && team === player?.team);
       }
-      for (const row of this.rows) {
+      for (const corner of BomberSim.SLOTS) this.emptySlots[corner].hidden = occupiedCorners.has(corner);
+      for (const row of this.rows.slice(1)) {
         const empty = Array.from(row.children).every(panel => panel.hidden);
         if (row.hidden !== empty) row.hidden = empty;
       }
-      if (moved) this.measureLayout();
     }
   }
   window.CornerHUD = CornerHUD;

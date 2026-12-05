@@ -24,44 +24,61 @@
 <body>
   <main>
     <header>
-      <div><div class="tag">Online multiplayer</div><h1 id="stage-name">Normal Zone</h1></div>
+      <div class="stage-heading">
+        <div><div class="tag">Online multiplayer</div><h1 id="stage-name">Normal Zone</h1></div>
+        <span id="mode"></span>
+        <span id="connection" role="status">Connecting…</span>
+        <a id="new-game" href="/?new=1" hidden>Start a new game</a>
+      </div>
       <div class="header-buttons">
-        <button class="audio-toggle" id="sound" type="button" title="Sound effects" aria-label="Sound effects" aria-pressed="true"><span class="audio-icon speaker" aria-hidden="true"></span></button>
-        <button class="audio-toggle" id="music" type="button" title="Music" aria-label="Music" aria-pressed="true"><span class="audio-icon note" aria-hidden="true"></span></button>
-        <button id="leave" type="button" disabled>Leave game</button>
+        <button class="toolbar-icon audio-toggle" id="sound" type="button" title="Sound effects" aria-label="Sound effects" aria-pressed="true"><span class="toolbar-pixel speaker" aria-hidden="true"></span></button>
+        <button class="toolbar-icon audio-toggle" id="music" type="button" title="Music" aria-label="Music" aria-pressed="true"><span class="toolbar-pixel note" aria-hidden="true"></span></button>
+        <button class="toolbar-icon" id="edit-controls" type="button" title="Edit touch controls" aria-label="Edit touch controls" aria-pressed="false" hidden><span class="toolbar-pixel gear" aria-hidden="true"></span></button>
+        <button class="toolbar-icon" id="reset" type="button" title="Reset practice" aria-label="Reset practice" hidden><span class="toolbar-pixel reset-arrow" aria-hidden="true"></span></button>
+        <button class="toolbar-icon" id="leave" type="button" title="Leave game" aria-label="Leave game" disabled><span class="toolbar-pixel exit-door" aria-hidden="true"></span></button>
+        <button class="toolbar-icon" id="fullscreen" type="button" title="Enter fullscreen" aria-label="Enter fullscreen" aria-pressed="false" hidden><span class="toolbar-pixel expand" aria-hidden="true"></span></button>
+        <div class="profile-controls">
+          <label class="name-control"><input id="player-name" aria-label="Player name" placeholder="Your name" maxlength="16" autocomplete="nickname" enterkeyhint="done"></label>
+        </div>
         <button class="primary" id="invite" type="button" disabled>Copy invite link</button>
       </div>
     </header>
     <div id="invite-fallback" hidden>
       <label for="invite-url">Share this link</label><input id="invite-url" type="text" readonly>
     </div>
-    <div class="arena-heading">
-      <div class="arena-title"><strong id="mode">Connecting…</strong><button id="again" type="button" hidden>Play again</button><a id="new-game" href="/?new=1" hidden>Start a new game</a></div>
-      <label class="name-control">Name <input id="player-name" aria-label="Player name" placeholder="Your name" maxlength="16" autocomplete="nickname" enterkeyhint="done"></label>
-      <span id="connection"></span>
-    </div>
     <div class="board">
-      <canvas id="arena" tabindex="-1" width="420" height="270" aria-label="Bomberman arena"></canvas>
-      <div class="corner-row" id="corners-north" role="group" aria-label="North player panels"></div>
-      <div class="corner-row" id="corners-middle" role="group" aria-label="Middle player panels"></div>
+      <div class="corner-row" id="corners-north" role="group" aria-label="North player panels">
+        <div id="round-clock" role="timer" aria-label="Time until falling blocks">--:--</div>
+      </div>
+      <div class="arena-layout">
+        <div class="corner-row" id="corners-middle" role="group" aria-label="Side player panels"></div>
+        <div class="arena-field">
+          <canvas id="arena" tabindex="-1" width="420" height="270" aria-label="Bomberman arena"></canvas>
+          <strong id="your-bomber" aria-hidden="true" hidden>YOU</strong>
+          <div id="countdown" class="countdown" role="timer" hidden><span id="banner-label">Round starts in</span><b id="seconds"></b></div>
+          <strong id="end-title" aria-hidden="true" hidden></strong>
+          <button id="again" class="arena-action" type="button" hidden>PLAY AGAIN</button>
+        </div>
+      </div>
       <div class="corner-row" id="corners-south" role="group" aria-label="South player panels"></div>
-      <canvas id="hud-foreground" width="420" height="270" aria-hidden="true"></canvas>
-      <strong id="your-bomber" aria-hidden="true" hidden>YOU</strong>
-      <div id="round-clock" role="timer" aria-label="Time until falling blocks" hidden></div>
-      <div id="countdown" class="countdown" role="timer" hidden><span id="banner-label">Round starts in</span><b id="seconds"></b></div>
-      <strong id="end-title" aria-hidden="true" hidden></strong>
     </div>
     <div class="controls" role="group" aria-label="Touch controls">
-      <div class="dpad" role="group" aria-label="Directional pad">
-        <button type="button" data-dir="up" aria-label="Move up">▲</button><button type="button" data-dir="left" aria-label="Move left">◀</button>
-        <span class="dpad-center" aria-hidden="true"></span>
-        <button type="button" data-dir="right" aria-label="Move right">▶</button><button type="button" data-dir="down" aria-label="Move down">▼</button>
+      <div class="dpad-zone" role="group" aria-label="Movement joystick">
+        <div class="dpad">
+          <button type="button" data-dir="up" aria-label="Move up"></button><button type="button" data-dir="left" aria-label="Move left"></button>
+          <button type="button" data-dir="right" aria-label="Move right"></button><button type="button" data-dir="down" aria-label="Move down"></button>
+          <span class="dpad-center" aria-hidden="true"></span>
+        </div>
       </div>
-      <div class="action-pad"><button id="punch-action" type="button">Punch</button><button id="drop" type="button">Plant</button></div>
+      <div class="action-pad"><button id="punch-action" type="button" aria-label="Punch">B</button><button id="drop" type="button" aria-label="Plant bomb">A</button></div>
     </div>
+    <div id="control-editor" role="group" aria-label="Edit touch controls" hidden>
+      <button id="reset-layout" type="button">RESET</button>
+      <button id="done-layout" type="button">DONE</button>
+    </div>
+    <div id="control-bounds" aria-hidden="true"></div>
     <footer>
       <span class="keys"><kbd>WASD</kbd> or <kbd>↑↓←→</kbd> move &nbsp; <kbd>Space</kbd> plant / throw &nbsp; <kbd>Z</kbd> / <kbd>X</kbd> / <kbd>C</kbd> punch</span>
-      <div class="options"><button id="reset" type="button" hidden>Reset practice</button></div>
     </footer>
     <p class="sr" id="announce" role="status" aria-live="polite"></p>
   </main>

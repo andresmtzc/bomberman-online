@@ -18,11 +18,11 @@
     return [key, image];
   })));
   const palettes = PlayerPalette.create(art.hero, art.actions);
-  const renderer = new ArenaRenderer(canvas, data, art, palettes, { stages, hudCanvas: $('hud-foreground') });
+  const renderer = new ArenaRenderer(canvas, data, art, palettes, { stages });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) renderer.clearFire();
   });
-  const corners = new CornerHUD(palettes, canvas);
+  const corners = new CornerHUD(palettes);
   let info = {}, previousPhase, previousRound, lastCount, bannerUntil = 0;
   let markerUntil = 0;
   let warned = false;
@@ -203,11 +203,15 @@
     setText('mode', queued ? 'Watching · Next round' : practice ? 'Solo practice' : watching ? 'Spectating' : game.teamMode ? 'Teams of two' : 'Last bomber standing');
     const online = info.phase === 'online';
     const active = online && me && me.life > 0 && me.stun <= game.time && !game.result && game.phase !== 'countdown';
-    $('drop').toggleAttribute('disabled', !active);
-    $('punch-action').toggleAttribute('disabled', !active || !me?.punch);
+    $('drop').setAttribute('aria-disabled', String(!active));
+    $('punch-action').setAttribute('aria-disabled', String(!active || !me?.punch));
     $('reset').toggleAttribute('hidden', !(online && practice && !game.result));
     $('again').toggleAttribute('disabled', !online);
-    setText('drop', me && BomberSim.throwCandidate(game, me) ? 'Throw' : 'Plant');
+    const plantLabel = me && BomberSim.throwCandidate(game, me) ? 'Throw bomb' : 'Plant bomb';
+    if (labels.plant !== plantLabel) {
+      labels.plant = plantLabel;
+      $('drop').setAttribute('aria-label', plantLabel);
+    }
   }
 
   function showExit(reset = false) {
@@ -221,6 +225,25 @@
     showExit();
   };
   $('reset').onclick = $('again').onclick = () => { controls.clear(); net.restart(); canvas.focus({preventScroll:true}); };
+  const fullscreen = $('fullscreen');
+  if (fullscreen && window.matchMedia('(pointer: coarse)').matches && document.fullscreenEnabled) {
+    fullscreen.hidden = false;
+    fullscreen.onclick = async () => {
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+      } catch {
+        setText('announce', 'Fullscreen is unavailable in this browser.');
+      }
+    };
+    document.addEventListener('fullscreenchange', () => {
+      const active = Boolean(document.fullscreenElement);
+      const label = active ? 'Exit fullscreen' : 'Enter fullscreen';
+      fullscreen.setAttribute('aria-pressed', String(active));
+      fullscreen.setAttribute('aria-label', label);
+      fullscreen.title = label;
+    });
+  }
   let copyTimer;
   $('invite').onclick = async () => {
     try {
@@ -245,7 +268,7 @@
       const queued = game.waiting?.some(p => p.id === net.slot) || false;
       roundUi(game, me, queued, now);
       hud(game, me, queued);
-      renderer.draw(game, winner, game.result ? (now - resultStarted) / 1000 : 0, corners.coverage);
+      renderer.draw(game, winner, game.result ? (now - resultStarted) / 1000 : 0);
       showBomberMarker(game, me, now);
     }
     requestAnimationFrame(frame);

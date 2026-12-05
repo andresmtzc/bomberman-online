@@ -17,14 +17,17 @@ function fixture() {
       classList: { add: name => classes.add(name), remove: name => classes.delete(name), contains: name => classes.has(name) },
     });
   }
-  const pad = button(), plant = button(), punch = button(), controls = new EventTarget();
-  pad.getBoundingClientRect = () => ({ left: 0, top: 0, width: 100, height: 100 });
-  document.querySelector = selector => ({ '.dpad': pad, '.controls': controls })[selector];
+  const pad = button(), zone = button(), plant = button(), punch = button(), controls = new EventTarget();
+  const style = new Map();
+  pad.style = { setProperty: (name, value) => style.set(name, value) };
+  pad.offsetWidth = 100;
+  zone.getBoundingClientRect = () => ({ left: 10, top: 20, width: 200, height: 220 });
+  document.querySelector = selector => ({ '.dpad': pad, '.dpad-zone': zone, '.controls': controls })[selector];
   document.getElementById = id => ({ drop: plant, 'punch-action': punch })[id];
   const directions = [], actions = [];
   const ArenaControls = script.runInNewContext({ document, window });
   new ArenaControls({ setDirection: value => directions.push(value), action: value => actions.push(value) });
-  return { window, pad, plant, punch, directions, actions };
+  return { window, zone, pad, style, plant, punch, directions, actions };
 }
 
 function pointer(target, type, pointerId, clientX = 0, clientY = 0) {
@@ -33,19 +36,23 @@ function pointer(target, type, pointerId, clientX = 0, clientY = 0) {
 }
 
 test('the newest direction wins and releasing it restores the previous finger', () => {
-  const { window, pad, directions } = fixture();
-  pointer(pad, 'pointerdown', 1, 90, 50); // right
-  pointer(pad, 'pointerdown', 2, 50, 10); // up
-  pointer(pad, 'pointerdown', 3, 10, 50); // left
+  const { window, zone, directions } = fixture();
+  pointer(zone, 'pointerdown', 1, 70, 50);
+  pointer(zone, 'pointermove', 1, 90, 50); // right
+  pointer(zone, 'pointerdown', 2, 50, 40);
+  pointer(zone, 'pointermove', 2, 50, 20); // up
+  pointer(zone, 'pointerdown', 3, 30, 50);
+  pointer(zone, 'pointermove', 3, 10, 50); // left
   pointer(window, 'pointerup', 3);
   pointer(window, 'pointerup', 2);
   pointer(window, 'pointercancel', 1);
-  assert.deepEqual(directions, ['right', 'up', 'left', 'up', 'right', null]);
+  assert.deepEqual(directions, ['right', null, 'up', null, 'left', 'up', 'right', null]);
 });
 
 test('holding a direction, Plant and Punch fires each action once and releases independently', () => {
-  const { window, pad, plant, punch, directions, actions } = fixture();
-  pointer(pad, 'pointerdown', 1, 90, 50);
+  const { window, zone, plant, punch, directions, actions } = fixture();
+  pointer(zone, 'pointerdown', 1, 70, 50);
+  pointer(zone, 'pointermove', 1, 90, 50);
   pointer(plant, 'pointerdown', 2);
   pointer(punch, 'pointerdown', 3);
   assert.ok(plant.classList.contains('pressed') && punch.classList.contains('pressed'));
@@ -61,15 +68,31 @@ test('holding a direction, Plant and Punch fires each action once and releases i
 });
 
 test('a sliding thumb keeps its axis near a diagonal, switches on a clear lean and stops at the center', () => {
-  const { pad, directions } = fixture();
-  pointer(pad, 'pointerdown', 1, 50, 10);
-  pointer(pad, 'pointermove', 1, 77, 24); // Slightly right of the up/right diagonal.
+  const { zone, directions } = fixture();
+  pointer(zone, 'pointerdown', 1, 70, 80);
+  pointer(zone, 'pointermove', 1, 70, 60);
+  pointer(zone, 'pointermove', 1, 86, 65); // Slightly right of the up/right diagonal.
   assert.deepEqual(directions, ['up']);
-  pointer(pad, 'pointermove', 1, 90, 32);
-  pointer(pad, 'pointermove', 1, 74, 25); // Slightly above the same diagonal.
+  pointer(zone, 'pointermove', 1, 93, 68);
+  pointer(zone, 'pointermove', 1, 84, 65); // Slightly above the same diagonal.
   assert.deepEqual(directions, ['up', 'right']);
-  pointer(pad, 'pointermove', 1, 50, 50);
+  pointer(zone, 'pointermove', 1, 70, 80);
   assert.equal(directions.at(-1), null);
+});
+
+test('the stick starts neutral at the touch and follows a long drag', () => {
+  const { window, zone, pad, style, directions } = fixture();
+  pointer(zone, 'pointerdown', 1, 160, 150);
+  assert.equal(pad.dataset.tracking, 'true');
+  assert.deepEqual([...style.values()], ['150px', '130px', '0px', '0px']);
+  assert.deepEqual(directions, []);
+  pointer(zone, 'pointermove', 1, 250, 150);
+  assert.equal(parseFloat(style.get('--stick-x')), 212);
+  assert.ok(Math.abs(parseFloat(style.get('--thumb-x')) - 28) < .01);
+  pointer(zone, 'pointermove', 1, 206, 150);
+  pointer(window, 'pointercancel', 1);
+  assert.deepEqual(directions, ['right', 'left', null]);
+  assert.equal(pad.dataset.tracking, '');
 });
 
 test('Z, X and C each punch once per key press', () => {

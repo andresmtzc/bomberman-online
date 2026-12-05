@@ -10,53 +10,82 @@ const PUNCH_KEYS = new Set(['KeyZ', 'KeyX', 'KeyC']);
 class ArenaControls {
   constructor(network) {
     this.network = network;
+    this.padZone = document.querySelector('.dpad-zone');
     this.pad = document.querySelector('.dpad');
     this.directions = new Map();
     this.padTouches = new Map();
     this.actionTouches = new Map();
 
-    this.pad.addEventListener('pointerdown', event => {
-      if (event.button !== 0) return;
+    this.padZone.addEventListener('pointerdown', event => {
+      if (event.button !== 0 || this.editor?.editing) return;
       event.preventDefault();
-      this.pad.setPointerCapture(event.pointerId);
-      const bounds = this.pad.getBoundingClientRect();
-      this.padTouches.set(event.pointerId, bounds);
-      this.setDirection(event.pointerId, this.directionAt(event, bounds));
+      this.padZone.setPointerCapture(event.pointerId);
+      const { left, top } = this.padZone.getBoundingClientRect();
+      this.padTouches.set(event.pointerId, {
+        left, top, size: this.pad.offsetWidth,
+        x: event.clientX, y: event.clientY, dx: 0, dy: 0, direction: null,
+      });
+      this.showStick();
     });
-    this.pad.addEventListener('pointermove', event => {
-      const bounds = this.padTouches.get(event.pointerId);
-      if (bounds) this.setDirection(event.pointerId, this.directionAt(event, bounds));
+    this.padZone.addEventListener('pointermove', event => {
+      const stick = this.padTouches.get(event.pointerId);
+      if (!stick) return;
+      let dx = event.clientX - stick.x;
+      let dy = event.clientY - stick.y;
+      const distance = Math.hypot(dx, dy);
+      const reach = stick.size * .28;
+      if (distance > reach) {
+        // Slide the base along with a long swipe, keeping the thumb cap under the finger.
+        dx *= reach / distance;
+        dy *= reach / distance;
+        stick.x = event.clientX - dx;
+        stick.y = event.clientY - dy;
+      }
+      stick.dx = dx;
+      stick.dy = dy;
+      stick.direction = this.directionAt(stick);
+      this.showStick();
     });
 
-    this.bindAction(document.getElementById('drop'), 'bomb');
-    this.bindAction(document.getElementById('punch-action'), 'punch');
+    const drop = document.getElementById('drop');
+    const punch = document.getElementById('punch-action');
+    this.bindAction(drop, 'bomb');
+    this.bindAction(punch, 'punch');
+    if (document.getElementById('edit-controls')) this.editor = new TouchLayout(this, [punch, drop]);
     for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) {
       window.addEventListener(name, event => {
-        // A touch can transfer its implicit capture from an arrow to the pad.
-        if (name === 'lostpointercapture' && event.target.matches?.('[data-dir]')) return;
         this.releasePointer(event.pointerId);
       }, true);
     }
     window.addEventListener('keydown', event => this.keyDown(event));
     window.addEventListener('keyup', event => this.setDirection(event.code, null));
     window.addEventListener('blur', () => this.clear());
+    window.addEventListener('resize', () => { if (this.padTouches.size) this.clear(); });
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.clear(); });
     document.querySelector('.controls').addEventListener('contextmenu', event => event.preventDefault());
   }
 
-  directionAt(event, bounds) {
-    const x = 2 * (event.clientX - bounds.left) / bounds.width - 1;
-    const y = 2 * (event.clientY - bounds.top) / bounds.height - 1;
-    if (Math.max(Math.abs(x), Math.abs(y)) > 1.25 || Math.hypot(x, y) < .19) return null;
-
-    const previous = this.directions.get(event.pointerId);
+  directionAt({ dx: x, dy: y, size, direction: previous }) {
+    if (Math.hypot(x, y) < Math.max(6, size * .075)) return null;
     let horizontal = Math.abs(x) >= Math.abs(y);
     // A narrow band around a diagonal keeps a resting thumb from chattering.
-    if (previous && Math.abs(Math.abs(x) - Math.abs(y)) < .12) {
+    if (previous && Math.abs(Math.abs(x) - Math.abs(y)) < size * .055) {
       horizontal = previous === 'left' || previous === 'right';
     }
     if (horizontal) return x < 0 ? 'left' : 'right';
     return y < 0 ? 'up' : 'down';
+  }
+
+  showStick() {
+    const stick = [...this.padTouches.values()].at(-1);
+    this.pad.dataset.tracking = stick ? 'true' : '';
+    if (stick) {
+      this.pad.style.setProperty('--stick-x', (stick.x - stick.left) + 'px');
+      this.pad.style.setProperty('--stick-y', (stick.y - stick.top) + 'px');
+      this.pad.style.setProperty('--thumb-x', stick.dx + 'px');
+      this.pad.style.setProperty('--thumb-y', stick.dy + 'px');
+    }
+    this.setDirection('joystick', stick?.direction ?? null);
   }
 
   setDirection(source, direction) {
@@ -70,7 +99,9 @@ class ArenaControls {
 
   bindAction(button, kind) {
     button.addEventListener('pointerdown', event => {
-      if (event.button !== 0 || button.disabled) return;
+      if (event.button !== 0 || this.editor?.editing) return;
+      if (event.pointerType === 'touch') this.network.touchAction?.(kind);
+      if (button.disabled || button.getAttribute?.('aria-disabled') === 'true') return;
       event.preventDefault();
       button.setPointerCapture(event.pointerId);
       this.actionTouches.set(event.pointerId, button);
@@ -79,12 +110,13 @@ class ArenaControls {
     });
     // Keyboard and assistive technology can activate a button without a pointer.
     button.addEventListener('click', event => {
-      if (event.detail === 0 && !event.pointerType) this.network.action(kind);
+      if (event.detail === 0 && !event.pointerType && !this.editor?.editing &&
+          button.getAttribute?.('aria-disabled') !== 'true') this.network.action(kind);
     });
   }
 
   releasePointer(id) {
-    if (this.padTouches.delete(id)) this.setDirection(id, null);
+    if (this.padTouches.delete(id)) this.showStick();
     const button = this.actionTouches.get(id);
     if (button) {
       this.actionTouches.delete(id);
@@ -94,7 +126,7 @@ class ArenaControls {
 
   keyDown(event) {
     const target = event.target;
-    if (event.ctrlKey || event.altKey || event.metaKey || target.closest?.('input,select,textarea')) return;
+    if (this.editor?.editing || event.ctrlKey || event.altKey || event.metaKey || target.closest?.('input,select,textarea')) return;
     const padKey = event.code === 'Space' || event.code === 'Enter';
     const direction = MOVE_KEYS[event.code] || (padKey && target.dataset?.dir);
     if (direction) {
@@ -115,8 +147,93 @@ class ArenaControls {
     this.directions.clear();
     this.padTouches.clear();
     this.pad.dataset.active = '';
+    this.pad.dataset.tracking = '';
     for (const button of this.actionTouches.values()) button.classList.remove('pressed');
     this.actionTouches.clear();
     this.network.setDirection(null);
+  }
+}
+
+class TouchLayout {
+  constructor(controls, buttons) {
+    this.controls = controls;
+    this.buttons = buttons;
+    this.gear = document.getElementById('edit-controls');
+    this.strip = document.getElementById('control-editor');
+    this.bounds = document.getElementById('control-bounds');
+    this.coarse = window.matchMedia('(pointer: coarse)');
+    this.landscape = window.matchMedia('(orientation: landscape)');
+    this.key = 'normal-zone-buttons';
+    try { this.layouts = JSON.parse(localStorage.getItem(this.key)) || {}; }
+    catch { this.layouts = {}; }
+    this.apply();
+    this.gear.onclick = () => this.toggle(!this.editing);
+    document.getElementById('done-layout').onclick = () => this.toggle(false);
+    document.getElementById('reset-layout').onclick = () => {
+      delete this.layouts[this.orientation()];
+      this.apply();
+    };
+    this.coarse.addEventListener('change', () => this.toggle(false));
+    this.landscape.addEventListener('change', () => { this.drag = null; this.apply(); });
+    window.addEventListener('resize', () => this.apply());
+    for (const button of buttons) {
+      button.addEventListener('pointerdown', event => {
+        if (!this.editing || this.drag || event.button !== 0) return;
+        event.preventDefault();
+        const rect = button.getBoundingClientRect();
+        this.drag = { pointerId: event.pointerId, button,
+          dx: event.clientX - rect.left - rect.width / 2, dy: event.clientY - rect.top - rect.height / 2 };
+        button.setPointerCapture(event.pointerId);
+      });
+      button.addEventListener('pointermove', event => {
+        if (this.drag?.pointerId !== event.pointerId || this.drag.button !== button) return;
+        const bounds = this.bounds.getBoundingClientRect();
+        if (!bounds.width || !bounds.height) return;
+        const layout = this.layouts[this.orientation()] ||= {};
+        layout[button.id] = [(event.clientX - this.drag.dx - bounds.left) / bounds.width,
+          (event.clientY - this.drag.dy - bounds.top) / bounds.height].map(value => Math.max(0, Math.min(1, value)));
+        this.apply();
+      });
+      for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+        button.addEventListener(name, event => {
+          if (this.drag?.pointerId === event.pointerId) this.drag = null;
+        });
+      }
+    }
+  }
+
+  orientation() {
+    return this.landscape.matches ? 'landscape' : 'portrait';
+  }
+
+  toggle(editing) {
+    const wasEditing = this.editing;
+    this.editing = editing && this.coarse.matches;
+    this.drag = null;
+    this.controls.clear();
+    this.strip.hidden = !this.editing;
+    this.gear.setAttribute('aria-pressed', String(this.editing));
+    document.body.classList.toggle('editing-controls', this.editing);
+    if (wasEditing && !this.editing) {
+      try { localStorage.setItem(this.key, JSON.stringify(this.layouts)); } catch {}
+    }
+    this.apply();
+  }
+
+  apply() {
+    this.gear.hidden = !this.coarse.matches;
+    const bounds = this.bounds.getBoundingClientRect();
+    const layout = this.layouts[this.orientation()];
+    for (const button of this.buttons) {
+      const point = this.coarse.matches ? layout?.[button.id] : null;
+      const custom = Array.isArray(point) && point.length === 2 && point.every(Number.isFinite);
+      button.classList.toggle('custom-position', custom);
+      if (!custom) continue;
+      const { width, height } = button.getBoundingClientRect();
+      const x = Math.max(width / 2, Math.min(bounds.width - width / 2, point[0] * bounds.width));
+      const y = Math.max(height / 2, Math.min(bounds.height - height / 2, point[1] * bounds.height));
+      button.style.setProperty('--custom-x', (bounds.left + x - width / 2) + 'px');
+      button.style.setProperty('--custom-y', (bounds.top + y - height / 2) + 'px');
+    }
   }
 }
