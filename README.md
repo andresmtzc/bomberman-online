@@ -32,7 +32,7 @@ Launch it from your Home Screen to play without the browser address bar. The gam
 
 [![A six-player round in Normal Zone with the timer, player HUD, and Invite friend button](docs/media/guide/live-game.png)](https://bm.upsidesmile.com/)
 
-- **Invite friend.** Tap the person-plus icon in the game toolbar to share the current game link. The button can also copy the link.
+- <img src="docs/media/guide/invite-friend.png" width="24" height="24" alt="Invite icon"> **Invite friend.** Tap the person-plus icon in the game toolbar to share the current game link. The button can also copy the link.
 - **In-game guide.** Tap **i** for the item effects, match basics, and animated demos of Kick, Punch, and Throw.
 - **Kids Mode cheat code.** On mobile, tap **B → A → B → A → B → B → B** during solo practice or the pre-match countdown. **B** counts even while Punch is locked. The heart icon switches to **∞** and a short jingle confirms activation when sound effects are on. You get unlimited hearts and survive falling blocks. Nobody gains or loses points in a round with Kids Mode active.
 - **Custom mobile controls.** Tap the gear, drag the **D-pad**, **A**, and **B** into place, then tap **Done**. Portrait and landscape layouts save separately in your browser.
