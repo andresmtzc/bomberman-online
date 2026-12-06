@@ -10,7 +10,7 @@ const Sim = require('./game/simulation');
 const Wire = require('./public/wire');
 const rules = require('./game/rules.json');
 const stageIds = Object.keys(require('./public/assets/stages.json'));
-const { createProfiles, profileId } = require('./game/profiles');
+const { createProfiles, profileId, survivalAverage } = require('./game/profiles');
 const { createReplayArchive } = require('./game/replays');
 const { createSessionRecaps } = require('./game/recaps');
 const { ownerFor } = require('./game/recap-history');
@@ -100,6 +100,7 @@ function isParticipant(arena, slot) {
 function syncRoster(arena) {
   const connected = online(arena).filter(seat => isParticipant(arena, seat.slot));
   Sim.setConnectedCount(arena.world, connected.length);
+  if (arena.world.phase === 'countdown') arena.world.beginnerCaps = connected.some(seat => !seat.profile.fullCaps);
   const reservedCorners = [];
   arena.world.waiting = [...arena.seats.values()]
     .filter(seat => !isParticipant(arena, seat.slot))
@@ -277,7 +278,7 @@ function makeServer({ rejoinMs = REJOIN_MS, publicOrigin = process.env.PUBLIC_OR
   function awardFinishedRound(arena) {
     if (arena.world.result && arena.roundProfiles) {
       if (!arena.roundUnranked) {
-        profiles.award(arena.roundProfiles, arena.world);
+        profiles.recordRound(arena.roundProfiles, id => Sim.roundFinish(arena.world, id));
         recaps.recordWin(arena.roundProfiles, arena.world);
       }
       if (arena.world.result === 'draw') recaps.save(arena);
@@ -290,7 +291,7 @@ function makeServer({ rejoinMs = REJOIN_MS, publicOrigin = process.env.PUBLIC_OR
     for (const player of [...arena.world.players, ...arena.world.waiting]) {
       const seat = arena.seats.get(player.id);
       if (!seat) continue;
-      Object.assign(player, { name: seat.profile.name, score: seat.profile.score });
+      Object.assign(player, { name: seat.profile.name, survival: survivalAverage(seat.profile) });
       if (seat.kidsMode) player.kidsMode = true;
       else delete player.kidsMode;
     }

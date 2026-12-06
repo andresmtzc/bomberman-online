@@ -35,8 +35,10 @@ Expand the game on supported devices.|Amplía el juego en dispositivos compatibl
 Share the current game link.|Comparte el enlace de la partida.|Compartilhe o link da partida atual.|プレイ中の対戦リンクを共有します。|현재 게임 링크를 공유해요.
 Matches|Partidas|Partidas|対戦形式|경기 방식
 Two, three, or five players play free-for-all. Four or six play in pairs, with friendly fire on.|Con dos, tres o cinco se juega todos contra todos. Con cuatro o seis, se juega en parejas con fuego amigo.|Com dois, três ou cinco, é cada um por si. Com quatro ou seis, jogue em duplas com fogo amigo.|2・3・5人では個人戦。4・6人では2人組のチーム戦で、味方の爆風でもダメージを受けます。|2명, 3명, 5명은 개인전이에요. 4명, 6명은 2인 팀으로 플레이하며 아군도 공격에 맞을 수 있어요.
-Scoring|Puntos|Pontuação|スコア|점수
-Wins earn 10 points. Losses cost 5, down to zero. Draws leave scores as they are.|Ganar da 10 puntos. Perder resta 5, hasta un mínimo de cero. Los empates no cambian el puntaje.|Vencer rende 10 pontos. Perder custa 5, até o mínimo de zero. Empates mantêm a pontuação.|勝つと10点、負けると5点減ります。最低は0点です。引き分けでは変わりません。|승리하면 10점을 얻고 패배하면 5점을 잃어요. 최저 점수는 0점이고 무승부는 점수가 그대로예요.
+Round limits|Límites de la ronda|Limites da rodada|対戦の上限|라운드 한도
+If anyone is still learning, everyone gets up to 4 bombs, 4 speed and 6 flame. Check the countdown for the round limits.|Si alguien sigue aprendiendo, todos tienen como máximo 4 bombas, 4 de velocidad y 6 de alcance. La cuenta regresiva muestra los límites.|Se alguém ainda estiver aprendendo, o limite para todos é de 4 bombas, 4 de velocidade e 6 de alcance. Veja os limites na contagem regressiva.|練習中のプレイヤーが1人でもいれば、全員の上限は爆弾4・速度4・火力6になります。上限はカウントダウンに表示されます。|아직 배우는 플레이어가 있으면 모두 폭탄 4개, 속도 4, 화력 6까지 올릴 수 있어요. 카운트다운에서 한도를 확인하세요.
+Survival average|Media de supervivencia|Média de sobrevivência|平均生存率|평균 생존율
+The HUD shows the share of opposing bombers you outlasted in your last 10 multiplayer rounds. Simultaneous knockouts count half. Reach 50% to unlock full caps.|El panel muestra a qué porcentaje de rivales sobreviviste en tus últimas 10 rondas multijugador. Las eliminaciones simultáneas cuentan como la mitad. Llega al 50% para desbloquear los límites completos.|O HUD mostra a porcentagem de adversários que você superou em tempo de sobrevivência nas últimas 10 rodadas multijogador. Nocautes simultâneos valem metade. Chegue a 50% para liberar os limites completos.|直近10回の対戦で、自分より先に脱落した相手の割合を表示します。同時に脱落した場合は半分として数えます。50％に達すると通常の上限が解放されます。|최근 멀티플레이 10라운드에서 나보다 먼저 탈락한 상대의 비율을 표시해요. 동시에 탈락하면 절반으로 계산해요. 50%에 도달하면 기본 한도가 해금돼요.
 Session replays|Repeticiones de la sesión|Replays da sessão|セッションのリプレイ|세션 리플레이
 Leave game to see standings and highlights. Pick a moment to share or download as a GIF.|Sal de la partida para ver la clasificación y los momentos destacados. Elige uno para compartirlo o descargarlo como GIF.|Saia da partida para ver a classificação e os destaques. Escolha um momento para compartilhar ou baixar como GIF.|対戦から退出すると順位とハイライトを見られます。好きな場面を共有したりGIFで保存したりできます。|게임을 나가면 순위표와 하이라이트를 볼 수 있어요. 장면을 골라 공유하거나 GIF로 저장하세요.
 Install the app|Instalar la app|Instalar o app|アプリのインストール|앱 설치
@@ -88,7 +90,7 @@ Longer blasts.|Aumenta el alcance de las explosiones.|As explosões vão mais lo
 Skates|Patines|Patins|スケート|스케이트
 Move faster.|Muévete más rápido.|Mova-se mais rápido.|移動が速くなります。|더 빨리 움직여요.
 Top Up|Al máximo|Carga total|フルパワー|풀 파워
-Max bombs, fire and speed. Unlock all three abilities.|Maximiza bombas, alcance y velocidad. Desbloquea las tres habilidades.|Maximiza bombas, alcance e velocidade. Libera as três habilidades.|ボム数・火力・速度が最大になり、3つの技が使えます。|폭탄 수, 화력, 속도가 최대가 되고 기술 세 가지가 열려요.
+Fill bombs, flame and speed to the round limits. Unlock all three abilities.|Sube las bombas, el alcance y la velocidad al límite de la ronda. Desbloquea las tres habilidades.|Aumenta bombas, alcance e velocidade até os limites da rodada. Libera as três habilidades.|爆弾数・火力・速度をこの対戦の上限まで上げ、3つの能力を解放します。|폭탄 수, 화력, 속도를 라운드 한도까지 올리고 세 가지 능력을 모두 해금해요.
 At Hurry Up, up to one Top Up per surviving bomber lands.|En Prisa cae hasta una mejora Al máximo por cada jugador con vida.|Na Hora da pressa cai até uma Carga total por sobrevivente.|ハリーアップで生き残った人数分までフルパワーが落ちてきます。|서두르기가 시작되면 생존자 수만큼 풀 파워가 떨어질 수 있어요.
 Kick|Patada|Chute|キック|킥
 Walk into a bomb with room to roll.|Camina hacia una bomba que tenga espacio para rodar.|Ande contra uma bomba que tenha espaço para rolar.|転がせるスペースがあるボムに向かって歩きます。|굴러갈 공간이 있는 폭탄 쪽으로 걸어가세요.
@@ -132,8 +134,9 @@ Entered the round|Entró en la ronda|Entrou na rodada|対戦に参加しまし�
 Player {slot}, {color}|Jugador {slot}, {color}|Jogador {slot}, {color}|プレイヤー{slot}、{color}|플레이어 {slot}, {color}
 you|tú|você|自分|나
 teammate|compañero de equipo|colega de equipe|味方|아군
-{value} points|{value} puntos|{value} pontos|{value}ポイント|{value}점
-{value} PTS|{value} PTS|{value} PTS|{value}点|{value}점
+Survival average appears after 10 completed multiplayer rounds.|La media de supervivencia aparece al completar 10 rondas multijugador.|A média de sobrevivência aparece após 10 rodadas multijogador concluídas.|対戦を10回完了すると平均生存率が表示されます。|멀티플레이 10라운드를 완료하면 평균 생존율이 표시돼요.
+{value} of opponents outlasted over the last 10 rounds|Sobreviviste al {value} de los rivales en las últimas 10 rondas|Você sobreviveu por mais tempo que {value} dos adversários nas últimas 10 rodadas|直近10回の対戦で相手の{value}より長く生存|최근 10라운드에서 상대의 {value}보다 오래 생존했어요
+{capacity} bombs · {speed} speed · {range} flame|{capacity} bombas · {speed} velocidad · {range} alcance|{capacity} bombas · {speed} velocidade · {range} alcance|爆弾{capacity}・速度{speed}・火力{range}|폭탄 {capacity} · 속도 {speed} · 화력 {range}
 Measuring ping|Midiendo latencia|Medindo latência|遅延を測定中|지연 시간 측정 중
 {value} milliseconds round-trip|{value} milisegundos de ida y vuelta|{value} milissegundos de ida e volta|往復{value}ミリ秒|왕복 {value}밀리초
 Reconnecting|Reconectando|Reconectando|再接続中|다시 연결 중

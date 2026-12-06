@@ -64,7 +64,7 @@
         <div class="arena-field">
           <canvas id="arena" tabindex="-1" width="420" height="270" aria-label="Bomberman arena"></canvas>
           <strong id="your-bomber" aria-hidden="true" hidden>YOU</strong>
-          <div id="countdown" class="countdown" role="timer" hidden><span id="banner-label">Round starts in</span><b id="seconds"></b></div>
+          <div id="countdown" class="countdown" role="timer" hidden><span id="banner-label">Round starts in</span><b id="seconds"></b><span id="round-caps" hidden></span></div>
           <strong id="end-title" aria-hidden="true" hidden></strong>
           <button id="again" class="arena-action" type="button" hidden>PLAY AGAIN</button>
           <button id="take-seat" class="arena-action" type="button" hidden>PLAY IN THIS TAB</button>
@@ -105,7 +105,7 @@
           <div><dt><span class="guide-icon corner-item guide-bomb" aria-hidden="true"></span>Bomb Up</dt><dd>Carry more bombs.</dd></div>
           <div><dt><span class="guide-icon corner-item guide-flame" aria-hidden="true"></span>Fire Up</dt><dd>Longer blasts.</dd></div>
           <div><dt><span class="guide-icon corner-item guide-skates" aria-hidden="true"></span>Skates</dt><dd>Move faster.</dd></div>
-          <div class="guide-top-up"><dt><img src="/assets/max-pickup.png" width="20" height="20" alt="" loading="lazy">Top Up</dt><dd>Max bombs, fire and speed. Unlock all three abilities.</dd></div>
+          <div class="guide-top-up"><dt><img src="/assets/max-pickup.png" width="20" height="20" alt="" loading="lazy">Top Up</dt><dd>Fill bombs, flame and speed to the round limits. Unlock all three abilities.</dd></div>
         </dl>
         <p>At Hurry Up, up to one Top Up per surviving bomber lands.</p>
         <div class="guide-demos">
@@ -140,7 +140,8 @@
       <div class="guide-content" id="guide-about" role="tabpanel" aria-labelledby="guide-about-tab" tabindex="0" hidden>
         <dl class="guide-about-cards">
           <div><dt>Matches</dt><dd>Two, three, or five players play free-for-all. Four or six play in pairs, with friendly fire on.</dd></div>
-          <div><dt>Scoring</dt><dd>Wins earn 10 points. Losses cost 5, down to zero. Draws leave scores as they are.</dd></div>
+          <div><dt>Round limits</dt><dd>If anyone is still learning, everyone gets up to 4 bombs, 4 speed and 6 flame. Check the countdown for the round limits.</dd></div>
+          <div><dt>Survival average</dt><dd>The HUD shows the share of opposing bombers you outlasted in your last 10 multiplayer rounds. Simultaneous knockouts count half. Reach 50% to unlock full caps.</dd></div>
           <div><dt>Session replays</dt><dd>Leave game to see standings and highlights. Pick a moment to share or download as a GIF.</dd></div>
           <div><dt>Install the app</dt><dd>Choose Add to Home Screen from Chrome’s menu on Android or Safari’s Share menu on iPhone and iPad.</dd></div>
         </dl>

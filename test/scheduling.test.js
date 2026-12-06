@@ -79,33 +79,41 @@ function host(options) {
   return { join, step, run, flush, get world() { return world; } };
 }
 
-test('points are awarded once per round and the browser profile reclaims a disconnected seat', () => {
+test('the server counts each round once, keeps progress on rejoin, and applies shared beginner caps', () => {
   const game = host();
   const browser = { profileId: '1'.repeat(32), name: 'Luz' };
   const a = game.join(Wire.VERSION, undefined, browser);
   const b = game.join(Wire.VERSION, undefined, { profileId: '2'.repeat(32), name: 'Sol' });
-  game.run(10_050);
-  game.world.players[1].life = 0;
-  game.step(17);
-  assert.deepEqual(game.world.players.map(p => [p.name, p.score]), [['Luz', 10], ['Sol', 0]]);
-  assert.equal(a.states.at(-1).players.find(p => p.id === 1).score, 10);
-  game.run(4_050);
-  assert.equal(game.world.phase, 'countdown');
-  assert.deepEqual(game.world.players.map(p => p.score), [10, 0]);
-
+  assert.equal(game.world.beginnerCaps, true);
+  for (let round = 0; round < 10; round++) {
+    game.run(10_050);
+    assert.equal(game.world.phase, 'playing');
+    assert.deepEqual(Sim.roundCaps(game.world), { capacity: 4, speed: 4, range: 6 });
+    game.world.players[round % 2].life = 0;
+    game.step(17);
+    assert.deepEqual(game.world.players.map(player => player.survival), round === 9 ? [50, 50] : [null, null]);
+    game.run(4_050);
+    assert.equal(game.world.phase, 'countdown');
+  }
+  assert.equal(game.world.beginnerCaps, false);
   a.socket.readyState = 3;
   a.socket.emit('close', 1006);
   const again = game.join(Wire.VERSION, undefined, browser);
   assert.equal(again.token, a.token);
   again.send({ t: 'name', name: 'Luz Norte' });
   assert.equal(game.world.players.find(p => p.id === 1).name, 'Luz Norte');
-  assert.equal(game.world.players.find(p => p.id === 1).score, 10);
+  assert.equal(game.world.players.find(p => p.id === 1).survival, 50);
+  const newcomer = game.join(Wire.VERSION, undefined, { profileId: '3'.repeat(32) });
+  assert.equal(game.world.beginnerCaps, true);
+  newcomer.socket.readyState = 3;
+  newcomer.socket.emit('close', 4001);
+  assert.equal(game.world.beginnerCaps, false);
   b.socket.readyState = 3;
   b.socket.emit('close', 4001);
-  assert.equal(game.world.players.at(0).score, 10, 'leaving during countdown does not alter points');
+  assert.equal(game.world.players.at(0).survival, 50);
 });
 
-test('duplicate tabs spectate and can transfer the same scored player mid-round', () => {
+test('duplicate tabs spectate and can transfer the same profiled player mid-round', () => {
   const game = host();
   const browser = { profileId: '1'.repeat(32), name: 'Luz' };
   const first = game.join(Wire.VERSION, undefined, { ...browser, instance: 'a'.repeat(32) });
@@ -135,7 +143,7 @@ test('duplicate tabs spectate and can transfer the same scored player mid-round'
   assert.match(first.recap, /^[a-f0-9]{48}$/);
   assert.notEqual(second.token, firstToken);
   assert.equal(game.world, priorWorld);
-  assert.equal(game.world.players[0].score, 10);
+  assert.equal(game.world.players[0].survival, null);
   assert.equal(second.probes.length, 1);
   game.step(75);
   second.send({ t: 'probe-ack', nonce: second.probes[0] });
@@ -166,7 +174,7 @@ test('mobile can activate Kids Mode before play, and the whole round is unscored
   game.world.players[1].life = 0;
   game.step(17);
   assert.equal(game.world.winner, 1);
-  assert.deepEqual(game.world.players.map(p => p.score), [0, 0]);
+  assert.deepEqual(game.world.players.map(p => p.survival), [null, null]);
 });
 
 test('the host groups wins by arena lifetime without exposing the replay session in live packets', async t => {

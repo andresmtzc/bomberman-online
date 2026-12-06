@@ -209,6 +209,8 @@ body.editing-controls .controls{position:relative;z-index:3}
 .countdown,#end-title{font-family:'Press Start 2P',monospace}
 .countdown{min-width:9rem;background:#111713e6;border:2px solid #e6dab1;border-radius:2px;box-shadow:0 0 0 3px #26221e,4px 5px 0 2px #10191066}
 .countdown span{white-space:nowrap;font-size:clamp(.55rem,1.65vw,.72rem);line-height:1.6;color:#f4eedf}
+.countdown:has(#round-caps:not([hidden])){width:max-content;max-width:calc(100% - 16px)}
+.countdown #round-caps{margin-top:5px;white-space:normal;color:#ffe493;font-size:clamp(.46rem,1.4vw,.63rem)}
 .countdown b{display:block;margin-top:.28em;color:#ffdf63;text-shadow:0 3px #744125;font-size:clamp(1.65rem,5.7vw,3.4rem)}
 #end-title{
   position:absolute;top:31%;left:50%;transform:translate(-50%,-50%);

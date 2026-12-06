@@ -78,6 +78,29 @@ test('touch rounds preserve eight visible Skates levels and scale movement for e
   }
 });
 
+test('beginner rounds give touch and desktop the same visible limits for pickups and Top Up', () => {
+  const game = Sim.createGame(rules);
+  Sim.addPlayer(game, 1);
+  Sim.addPlayer(game, 2).touchAssist = true;
+  game.beginnerCaps = true;
+  frames(game, 600);
+  for (const player of game.players) {
+    const c = Math.floor(player.x / Sim.TILE_SIZE), r = Math.floor(player.y / Sim.TILE_SIZE);
+    game.loot.push({ c, r, item: 2, maxPower: true, visibleAt: 0 });
+    frames(game, 1);
+    assert.deepEqual([player.capacity, player.speed, player.range, player.kick, player.punch, player.glove], [4, 4, 6, 1, 1, 1]);
+    for (const item of [1, 2, 3]) {
+      game.loot.push({ c, r, item, visibleAt: 0 });
+      frames(game, 1);
+    }
+    assert.deepEqual([player.capacity, player.speed, player.range], [4, 4, 6]);
+    Object.assign(player, { x: 130, y: 110 });
+    game.map[5].fill(0, 5, 9);
+    frames(game, 1, { [player.id]: 'right' });
+    assert.ok(Math.abs((player.x - 130) / step - 107) < 1e-9);
+  }
+});
+
 test('touch practice uses the same eight-level Skates curve', () => {
   const game = Sim.createGame(rules);
   const player = Sim.addPlayer(game, 1);

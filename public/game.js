@@ -165,9 +165,12 @@
     }
     const showBanner = !game.result && (game.phase === 'countdown' || now < bannerUntil);
     $('countdown').toggleAttribute('hidden', !showBanner);
+    const limits = $('round-caps');
+    limits.hidden = game.phase !== 'countdown';
     if (showBanner) {
       setText('seconds', flashTitle);
       setText('banner-label', flashLabel);
+      if (!limits.hidden) setText('round-caps', t('{capacity} bombs · {speed} speed · {range} flame', BomberSim.roundCaps(game)));
     }
 
     if (game.result) {

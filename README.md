@@ -32,11 +32,13 @@ Launch it from your Home Screen to play without the browser address bar. The gam
 
 [![A six-player round in Normal Zone with the timer, player HUD, and Invite friend button](docs/media/guide/live-game.png)](https://bm.upsidesmile.com/)
 
-- **In-game guide.** Open **How to play** for controls, pickups, and animated demos. Switch to **About** for match formats, scoring, replays, and installation.
-- **Kids Mode cheat code.** On mobile, tap **B → A → B → A → B → B → B** during solo practice or the pre-match countdown. **B** counts even while Punch is locked. The heart icon switches to **∞** and a short jingle confirms activation when sound effects are on. You get unlimited hearts and survive falling blocks. Nobody gains or loses points in a round with Kids Mode active.
+- **In-game guide.** Open **How to play** for controls, pickups, and animated demos. Switch to **About** for match formats, round limits, survival average, replays, and installation.
+- **Kids Mode cheat code.** On mobile, tap **B → A → B → A → B → B → B** during solo practice or the pre-match countdown. **B** counts even while Punch is locked. The heart icon switches to **∞** and a short jingle confirms activation when sound effects are on. You get unlimited hearts and survive falling blocks. Rounds with Kids Mode stay outside survival progression.
 - **Custom mobile controls.** Tap the gear, drag the **D-pad**, **A**, and **B** into place, then tap **Done**. Portrait and landscape layouts save separately in your browser.
-- **Browser profiles and tab handoff.** Your name and score carry over in the same browser. New profiles get an editable architect nickname. Extra tabs spectate. Select **Play in this tab** to move your player to that tab.
-- **Match formats and scoring.** Two, three, and five players play free-for-all. Four players play **2v2** and six play **2v2v2**, with randomly assigned teams and friendly fire on. Winners earn **10 points**, losses cost **5 points**, and draws leave scores unchanged.
+- **Browser profiles and tab handoff.** Your name and survival progress carry over in the same browser. New profiles get an editable architect nickname. Extra tabs spectate. Select **Play in this tab** to move your player to that tab.
+- **Match formats.** Two, three, and five players play free-for-all. Four players play **2v2** and six play **2v2v2**, with randomly assigned teams and friendly fire on.
+- **Visible round caps.** If any active player still needs beginner caps, everyone gets up to **4 bombs, 4 speed and 6 flame**. Once all active players qualify, the limits are **8 / 8 / 8**. The countdown shows the shared limits.
+- **Survival average.** The HUD shows a percentage after 10 completed multiplayer rounds. Each round counts the share of opposing bombers you outlasted, with half credit for simultaneous knockouts. The rolling 10-round average unlocks full caps permanently when it reaches **50%**. Session standings still show wins.
 
 ### Buttons
 
@@ -92,7 +94,7 @@ White, black, green, blue, yellow, red, purple, and orange. Colors shuffle betwe
 | ![](docs/media/in-game-pickups/bomb-kick.png) | Bomb Kick | Walk into a bomb to roll it down the lane. |
 | ![](docs/media/in-game-pickups/punch.png) | Punch | Press **Z**, **X**, or **C** facing an adjacent bomb to send it three tiles from where it started. |
 | ![](docs/media/in-game-pickups/power-glove.png) | Power Glove | Press **Space** while standing on a bomb you just planted to throw it six tiles. |
-| ![Purple star Top Up pickup](docs/media/in-game-pickups/top-up.png) | Top Up | Sets bomb capacity, blast range, and speed to 8 and unlocks Kick, Punch, and Throw. |
+| ![Purple star Top Up pickup](docs/media/in-game-pickups/top-up.png) | Top Up | Fills bombs, flame, and speed to the displayed round limits and unlocks Kick, Punch, and Throw. |
 
 ### In-game demos
 
@@ -159,7 +161,7 @@ These are the current values in the [game simulation](game/simulation.js). One t
 | Skates level | 1 | +11 px/s in all-desktop rounds, +55/7 px/s with a touch player | 8 |
 | Kick, punch, and glove | Locked | Unlocks the ability | 1 unlock each |
 
-At the start of a round, a touch player sets the slower speed curve for everyone. Level 8 then moves at **129 pixels per second**, the same as level 6 in an all-desktop round. Top Up fills Skates to level 8 in either case. A phone badge marks touch players in the HUD and reflects the controls used in each replay clip.
+In full-cap rounds, a touch player sets the slower speed curve for everyone. Level 8 then moves at **129 pixels per second**, the same as level 6 in an all-desktop round. In beginner rounds, every player tops out at displayed level 4, which moves at **107 pixels per second**. A phone badge marks touch players in the HUD and reflects the controls used in each replay clip.
 
 On a clear lane, movement speed is `74 + boost × (Skates level − 1)` pixels per second. The boost is **11** in all-desktop rounds and **55/7** in rounds with a touch player or in touch practice. The table shows the desktop curve. Divide by 20 for tiles per second or use `20 ÷ speed` for seconds per tile.
 

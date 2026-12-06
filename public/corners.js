@@ -1,7 +1,8 @@
 'use strict';
 
 (() => {
-  const { t } = ArenaI18n;
+  const { t, locale } = ArenaI18n;
+  const percent = new Intl.NumberFormat(locale, { style: 'percent' });
   const stats = [
     { id: 'life', name: 'Hearts', icon: 3 },
     { id: 'capacity', name: 'Bomb capacity', icon: 1 },
@@ -61,7 +62,7 @@
       this.phone.hidden = true;
       this.nameText = document.createTextNode('');
       this.playerName.append(this.nameText);
-      this.score = element('span', 'corner-score', scoreRow);
+      this.survival = element('span', 'corner-score', scoreRow);
       this.announcement = element('span', 'corner-sr', this.panel);
       this.announcement.setAttribute('role', 'status');
       this.announcement.setAttribute('aria-live', 'polite');
@@ -82,7 +83,7 @@
         life: player.kidsMode && player.life > 0 ? Infinity : player.life,
         capacity: player.capacity, range: player.range, speed: player.speed,
         kick: !!player.kick, punch: !!player.punch, glove: !!player.glove,
-        connected, ping, playerName: player.name || '', touch: !!player.touchAssist, score: player.score ?? 0
+        connected, ping, playerName: player.name || '', touch: !!player.touchAssist, survival: player.survival ?? null
       };
       const prev = this.previous;
       this.previous = state;
@@ -113,9 +114,11 @@
         this.nameText.data = name;
         describe(this.playerName, state.touch ? name + ' · ' + t('Touch controls') : name);
       }
-      if (!prev || prev.score !== state.score) {
-        this.score.textContent = t('{value} PTS', { value: state.score });
-        describe(this.score, t('{value} points', { value: state.score }));
+      if (!prev || prev.survival !== state.survival) {
+        const value = state.survival === null ? '—' : percent.format(state.survival / 100);
+        this.survival.textContent = value;
+        describe(this.survival, state.survival === null ? t('Survival average appears after 10 completed multiplayer rounds.')
+          : t('{value} of opponents outlasted over the last 10 rounds', { value }));
       }
       if (!prev || prev.life !== state.life || prev.connected !== connected || prev.ping !== ping || prev.waiting !== waiting) {
         const reading = ping == null ? '—' : ping > 999 ? '999+' : ping + 'ms';

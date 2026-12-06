@@ -25,6 +25,7 @@
   const ROCK_SHADOW_SECONDS = .85;
   const KO_FRAMES = 7, KO_FRAME_SECONDS = 2 / 30;
   const STARTING_STATS = { capacity: 2, range: 2, speed: 1, kick: 0, punch: 0, glove: 0 };
+  const BEGINNER_CAPS = Object.freeze({ capacity: 4, speed: 4, range: 6 });
   const levelRules = new WeakMap();
   const ITEM = {
     1: { key: 'range', max: 8, name: 'Flame +1' },
@@ -34,16 +35,21 @@
     101: { key: 'glove', max: 1, name: 'Power Glove unlocked' },
     102: { key: 'punch', max: 1, name: 'Punch unlocked' },
   };
+  const STANDARD_CAPS = Object.freeze({ capacity: ITEM[2].max, speed: ITEM[3].max, range: ITEM[1].max });
+
+  function roundCaps(game) {
+    return game.beginnerCaps ? BEGINNER_CAPS : STANDARD_CAPS;
+  }
 
   function createGame(rules, random) {
     const game = {
       map: rules.map.map(row => row.map(cell => cell === 65535 ? 0 : cell)),
       time: 0, players: [], bombs: [], fire: [], debris: [], loot: [], itemBurns: [], events: [],
-      mode: 'practice', phase: 'practice', startsAt: null, connectedCount: 0,
+      mode: 'practice', phase: 'practice', startsAt: null, connectedCount: 0, beginnerCaps: false,
       result: null, winner: null, winnerTeam: null, winnerColor: null, teamMode: false, nextBombId: 1, nextEventId: 1,
       hurryAt: HURRY_AFTER, rush: null,
     };
-    const details = { rules, random, rockRoute: spiralRoute(game.map), nextRock: 0, pairCount: 0 };
+    const details = { rules, random, rockRoute: spiralRoute(game.map), nextRock: 0, pairCount: 0, finishes: new Map() };
     levelRules.set(game, random ? prepareLayout(game, details) : details);
     return game;
   }
@@ -339,6 +345,12 @@
 
   function removePlayers(game, ids) {
     const departed = new Set(ids);
+    if (game.phase === 'playing') {
+      const { finishes } = levelRules.get(game);
+      for (const player of game.players) if (departed.has(player.id) && !finishes.has(player.id)) {
+        finishes.set(player.id, { at: game.time + (player.life ? .001 : 0), forfeited: Boolean(player.life) });
+      }
+    }
     game.players = game.players.filter(p => !departed.has(p.id));
     for (const b of game.bombs) {
       b.passIds = b.passIds.filter(slot => !departed.has(slot));
@@ -352,6 +364,13 @@
     }
     setConnectedCount(game, game.connectedCount);
     checkVersus(game);
+  }
+
+  function roundFinish(game, id) {
+    return levelRules.get(game).finishes.get(id) ?? {
+      at: game.players.find(player => player.id === id)?.life ? Infinity : game.time,
+      forfeited: false,
+    };
   }
 
   function removePlayer(game, id) {
@@ -791,6 +810,7 @@
   function knockOut(game, player, cause) {
     player.life = 0;
     player.knockout = cause;
+    if (game.phase === 'playing') levelRules.get(game).finishes.set(player.id, { at: game.time, forfeited: false });
     // A fatal hit takes priority over an existing stun or grace period.
     player.stun = 0;
     stunPlayer(game, player, KO_FRAMES * KO_FRAME_SECONDS);
@@ -817,13 +837,15 @@
     if (idx < 0) return;
     const pickup = game.loot.splice(idx, 1)[0];
     let text;
+    const caps = roundCaps(game);
     if (pickup.maxPower) {
-      for (const { key, max } of Object.values(ITEM)) p[key] = max;
+      for (const { key, max } of Object.values(ITEM)) p[key] = caps[key] ?? max;
       text = 'MAX power';
     } else {
       const { key, max, name } = ITEM[pickup.item];
-      text = p[key] >= max ? 'Upgrade maxed' : name;
-      p[key] = Math.min(max, p[key] + 1);
+      const cap = caps[key] ?? max;
+      text = p[key] >= cap ? 'Upgrade maxed' : name;
+      p[key] = Math.min(cap, p[key] + 1);
     }
     p.notice = { text, until: game.time + 1.6 };
     cue(game, 'pickup', p.id);
@@ -919,7 +941,8 @@
     game.time += dt;
     if (game.phase === 'countdown') {
       if (game.time >= game.startsAt - 1e-9) {
-        game.speedLimit = game.players.some(player => player.touchAssist) ? TOUCH_ROUND_SPEED_LIMIT : ITEM[3].max;
+        game.speedLimit = !game.beginnerCaps && game.players.some(player => player.touchAssist)
+          ? TOUCH_ROUND_SPEED_LIMIT : ITEM[3].max;
         game.phase = 'playing';
         game.startsAt = null;
         game.hurryAt = game.time + HURRY_AFTER;
@@ -967,6 +990,6 @@
   return {
     TILE_SIZE: T, SLIDE_TILES_PER_SECOND: SLIDE_RATE, FLAME_SECONDS: FLAME, FLAME_ACTIVE_SECONDS: ACTIVE, FIRE_REPLAY_SECONDS: 1,
     ROCK_SHADOW_SECONDS, HURRY_AFTER, HURRY_WARNING, KO_FRAMES, KO_FRAME_SECONDS, SLOTS,
-    createGame, roundSeat, addPlayer, removePlayer, removePlayers, setConnectedCount, canAct, act, tick, predictMove, predictAir, predictKick, predictRoll, canEnter, throwCandidate, mergeFlame,
+    createGame, roundSeat, roundFinish, roundCaps, addPlayer, removePlayer, removePlayers, setConnectedCount, canAct, act, tick, predictMove, predictAir, predictKick, predictRoll, canEnter, throwCandidate, mergeFlame,
   };
 });
